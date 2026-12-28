@@ -1,5 +1,6 @@
 // Paint and materials for the Milky Way: flat inks, halftone dots and atomic starbursts, like the cover of a space western from 1958.
 import * as THREE from 'three';
+import { varnish } from '../../glass.js';
 import { canvas, tex, speckle, rnd } from '../../textures.js';
 
 export const INK = { plum: '#2a1446', night: '#170b33', orange: '#ff6a3d', mustard: '#ffb52e', teal: '#1fb7a6', cream: '#fff0d6', red: '#d8402f', rose: '#ff8fa3', magenta: '#b02a6b', lilac: '#b79fd6', sky: '#8fdfe6', lime: '#9be15d' };
@@ -76,6 +77,7 @@ export function materials() {
     cracker: std({ color: '#e8b06a', roughness: 0.9 }), crater: std({ color: '#8f78b4', roughness: 0.95 }), solar: std({ color: '#2a3fa0', roughness: 0.2, metalness: 0.4, emissive: '#1a2a80', emissiveIntensity: 0.4 }), lampB: lamp(2, 0.5, 0.4), pine: std({ color: '#ffd98a', roughness: 0.4, emissive: '#ffb040', emissiveIntensity: 0.7 }),
     twig: std({ color: '#c98a4a', roughness: 0.9 }), starglow: new THREE.MeshBasicMaterial({ color: '#5a78d8' }), hideSide: std({ color: '#fff3dd', roughness: 0.85 }), hull: std({ color: '#7a4aa8', roughness: 0.4, metalness: 0.2 }),
   });
+  varnish(M, 'panel panelB deck dish table pad starline node', { k: 0.55, soft: 0.6 }); varnish(M, 'ring milk', { k: 0.4, soft: 1.2 });
   M.tile = M.panel;
   return M;
 }

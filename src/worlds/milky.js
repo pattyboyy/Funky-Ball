@@ -87,6 +87,6 @@ export default {
   id: 'milky', save: 'milky-way-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BRAND[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['jackpot', 'shot', 'swept', 'lapped', 'dunked', 'nodes', 'zapped', 'moons'],
-  look: { exposure: 1.02, bloom: [0.3, 0.5, 1.0], css: CSS },
+  look: { exposure: 1.02, bloom: [0.3, 0.5, 1.0], shade: { k: 0.85, tint: [0.10, 0.03, 0.24] }, grade: { lift: [0.012, 0.0, 0.03], gain: [1.03, 1.0, 0.97], rich: 0.12, punch: 0.14 }, css: CSS },
   text: TEXT,
 };

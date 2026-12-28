@@ -2,6 +2,7 @@
 // Gold is the other way about: it has hardly any colour of its own, and shows the window, the dark of the room and the bright page underneath, all a little crumpled, because it is only beaten leaf.
 // The sun comes through coloured glass, and lies in coloured patches over everything.
 import * as THREE from 'three';
+import { varnish } from '../../glass.js';
 import { lend, BALL } from '../../bend.js';
 import { paint } from './paint.js';
 
@@ -71,5 +72,6 @@ export function materials() {
     dye: tone({ hatch: 0.7 }), wet: tone({ coat: 1, hatch: 0.3 }), gild: tone({ metal: 1, blur: 0.28, rub: 0.3 }), glow: tone({ own: 0.75, hatch: 0, grain: 0 }), cloth: tone({ sway: 0.35, hatch: 0.4 }, { side: THREE.DoubleSide }), flat: tone({ hatch: 0 }, flat), foil: tone({ metal: 1, blur: 0.4, rub: 0.5 }, flat), both: tone({ hatch: 0.4 }, { side: THREE.DoubleSide }),
     chequer: ground('chequer', [VERM, GOLD, LAPIS, LEAD], [12, 12], GOLD, { metal: 0 }), trellis: ground('trellis', [GOLD, GOLD, VERM, null], [16, 16], LAPIS), roset: ground('trellis', [GOLD, GOLD, LAPIS, null], [16, 16], '#c8341e'), starry: ground('starry', [GOLD, LEAD, null, null], [28, 28], LAPIS), waves: ground('waves', ['#2a50a8', LEAD, '#a8d0f0', null], [22, 16.5], '#4a84d0'), meadow: ground('lists', ['#2f6a30', LEAD, GOLD, VERM], [16, 16], '#74aa46'), gloom: ground('cinder', ['#ff6a1a', '#6a2a2a', '#e8d8b8', null], [18, 18], '#3a1a22', { burn: 0 }), border: ground('border', [GOLD, GREEN, VERM, '#3a62c8'], [16, 24], VELLUM),
   };
+  varnish(M, 'gold', { k: 0.9, soft: 1.1, metal: 1 }); varnish(M, 'wax dragon whale', { k: 0.5, soft: 1 }); varnish(M, 'written', { k: 0.6, soft: 0.8 });
   M.border0 = M.border; M.edge = M.trim = M.gilt; M.under = M.vellum; M.tile = M.leaf; M.lacquer = M.rail; M.goldlip = M.gilt; return M;
 }

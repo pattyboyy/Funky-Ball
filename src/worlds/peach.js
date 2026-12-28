@@ -124,7 +124,7 @@ const map = (L) => { const Z = L.zones, P = L.paths; return {
 export default {
   id: 'peach', save: 'peach-heist-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, marks: LANDS, moods: MOOD, map, build,
   keep: ['alarm', 'struck', 'thunder', 'pearled', 'shaves'],
-  look: { exposure: 1.04, bloom: [0.26, 0.55, 1.05] },
+  look: { exposure: 1.04, bloom: [0.26, 0.55, 1.05], shade: { k: 0.8, tint: [0.04, 0.09, 0.16] }, grade: { lift: [0.0, 0.006, 0.016], gain: [1.02, 1.005, 0.985], rich: 0.1, punch: 0.16 } },
   text: {
     title: 'Peach <br>Heist', many: 'Peaches', golds: 'Golden peaches', gold: 'Golden peach!', win: 'Heist complete!', drill: 'Now do it all the way from the garden.', paused: 'The guards are pretending not to look.',
     blurb: "The immortals' peaches are ripe, and you were not invited. Tilt the heavens, roll the Monkey King through the garden, and carry him all the way to the moon gate. Every flag you reach adds time to the clock.",

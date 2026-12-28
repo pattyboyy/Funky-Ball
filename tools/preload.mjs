@@ -12,7 +12,7 @@ const page = read('index.html'), base = gather('src/main.js');
 const worlds = Object.fromEntries([...read('src/worlds/index.js').matchAll(/id: '(\w+)'[^\n]*?import\('\.\/([\w.]+)'\)/g)].map(([, id, file]) => [id, [...gather('src/worlds/' + file)].filter((f) => !base.has(f))]));
 const three = JSON.parse(page.match(/<script type="importmap">(.*?)<\/script>/)[1]).imports, addons = new Set();
 for (const f of base) for (const i of inputs(f)) if (i.startsWith('three/addons/')) addons.add(i.slice(13));
-for (const a of ['postprocessing/Pass.js', 'postprocessing/MaskPass.js', 'shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'shaders/OutputShader.js']) addons.add(a); // what those import themselves
+for (const a of ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js']) addons.add(a); // what those import themselves
 
 const link = (h) => `<link rel="modulepreload" href="${h}">`;
 const block = `<!-- preload: written by tools/preload.mjs -->

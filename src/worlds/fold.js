@@ -96,6 +96,6 @@ export default {
   id: 'fold', save: 'thousandfold-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['round', 'target', 'slams', 'lead', 'dance', 'tissue'],
-  look: { exposure: 1, bloom: [0.24, 0.45, 1.15], css: CSS },
+  look: { exposure: 1, bloom: [0.24, 0.45, 1.15], shade: { k: 0.9, tint: [0.17, 0.15, 0.32], reach: 1.9 }, grade: { lift: [0.0, 0.0, 0.01], gain: [1.025, 1.0, 0.975], rich: 0.16, punch: 0.2, edge: 0.24 }, css: CSS },
   text: TEXT,
 };

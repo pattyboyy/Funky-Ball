@@ -1,17 +1,14 @@
 // The machine every world runs in: camera, input, screens, main loop. The worlds themselves are in src/worlds/.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { BALL, CLEAR, LEAN } from './bend.js';
 import { Bot, PEACH, GOLD, PER_SECOND, FALL_COST, FEAT, AGAIN_COST } from './core.js';
 import { buildMap } from './map.js';
 import { earned, sealRow } from './seals.js';
 import { Tape, courseId } from './ghost.js';
 import { Sound } from './audio.js';
-import { buildPen } from './pen.js';
+import { buildLens } from './lens.js';
+import { buildTouch } from './glass.js';
+import { buildRibbon, RING, STAR } from './fx.js';
 import { WORLDS } from './worlds/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,42 +23,20 @@ const say = (text) => { $('load').textContent = text; $('load').hidden = false; 
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' }); } catch (e) { say('This browser has no 3D graphics to spare just now. Close this tab and open the page again.'); throw e; }
 // Should the graphics card let go of the page, it is picked up again where it was; if it cannot be, that is said.
 canvas.addEventListener('webglcontextlost', () => { if (mode === 'play') { mode = 'pause'; show('paused'); } const t = setTimeout(() => say('The graphics card has dropped the picture. Close this tab and open the page again.'), 4000); canvas.addEventListener('webglcontextrestored', () => clearTimeout(t), { once: true }); });
-renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
 
 // The world in play. `pack` is what src/worlds/ gives us, `view` everything it has built to look at.
-let pack = null, view = null, scene = null, level = null, game = null, demo = null, entering = null;
+let pack = null, view = null, scene = null, level = null, game = null, demo = null, entering = null, touch = null, ribbon = null;
 
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
-const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.26, 0.55, 1.05);
-// One bad pixel would be smeared across the screen by the blur, so the bloom input is clamped.
-bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace(/vec4 texel = (.*);/, 'vec4 texel = clamp( $1, 0.0, 40.0 );');
-const finish = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, rush: { value: 0 }, dim: { value: 0 }, flash: { value: 0 } },
-  vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
-  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float rush, dim, flash;
-    void main(){ vec2 d=u-.5; float r=length(d); vec3 c=texture2D(tDiffuse,u).rgb;
-    if(rush>.01){ float k=rush*.2*smoothstep(.2,.75,r), j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); for(int i=0;i<12;i++) c+=texture2D(tDiffuse,u-d*k*(float(i)+j)/12.).rgb; c/=13.; }
-    c*=1.-.34*smoothstep(.42,.86,r); c=mix(c,c*vec3(.68,.55,.52),dim); c=mix(c,vec3(1.,.97,.9),clamp(flash*(1.4-r),0.,1.)); gl_FragColor=vec4(c,1.); }`,
-});
-// The storm darkens the painting to indigo, but leaves alone anything that shines, such as the lightning.
-const gloom = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, storm: { value: 0 }, flash: { value: 0 } }, vertexShader: finish.material.vertexShader,
-  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float storm, flash;
-    void main(){ vec3 c=texture2D(tDiffuse,u).rgb; float m=max(c.r,max(c.g,c.b)), k=storm*(1.-smoothstep(2.,3.,m));
-    c=mix(c,c*vec3(.2,.25,.52)+vec3(.0,.004,.014),k); c*=1.+flash*vec3(1.5,1.3,.8)*(1.-smoothstep(1.5,3.,m)); gl_FragColor=vec4(c,1.); }`,
-});
-gloom.enabled = false;
-const pass = new RenderPass(new THREE.Scene(), camera); composer.addPass(pass); const pen = buildPen(composer, camera); composer.addPass(pen); composer.addPass(gloom); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(finish);
-
+const lens = buildLens(renderer), draw = () => lens.render(scene, camera);
 
 let quality = 1;
 function resize() {
   const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, pr = Math.min(devicePixelRatio || 1, 2) * quality;
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
-  composer.setPixelRatio(pr); composer.setSize(w, h);
+  lens.size(w * pr, h * pr);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (view) view.fx.points.material.uniforms.scale.value = h * pr * 0.9;
 }
@@ -142,10 +117,11 @@ async function enter(id) {
   const face = Promise.race([Promise.all(['64px "Lilita One"', w.font && `64px "${w.font}"`].filter(Boolean).map((f) => document.fonts?.load(f))).catch(() => {}), new Promise((go) => setTimeout(go, 1500))]); // signs are painted once, so their lettering has to be here first
   const [next] = [(await w.load()).default, await face]; if (entering !== ticket) return;
   dispose(); pack = next; keep.set('tumbleworlds-world', w.id);
-  scene = new THREE.Scene(); pass.scene = scene; time.value = 0;
+  scene = new THREE.Scene(); time.value = 0;
   level = pack.level(); game = new pack.Game(level); demo = new Bot(level); level.pack = pack;
-  renderer.toneMappingExposure = pack.look.exposure ?? 1.04; [bloom.strength, bloom.radius, bloom.threshold] = pack.look.bloom ?? [0.26, 0.55, 1.05]; pen.use(pack.look.lines);
+  lens.use(pack.look);
   view = pack.build({ renderer, scene, camera, time, level, game, sound, ui });
+  touch = buildTouch(pack.look.shade?.tint); ribbon = buildRibbon(pack.look.ribbon ?? view.palette.boost); scene.add(touch.mesh, ribbon.mesh);
   sound.tune(pack.tune); course = courseId(level); map = buildMap(level, $('map').firstElementChild, pack.map?.(level));
   best = +store.get('best') || 0; rival = Tape.load(store.get('ghost'), course); seals = new Set((store.get('seals') ?? '').split(',').filter((s) => pack.seals.some((q) => q.id === s)));
   reached = rival ? level.checkpoints.length - 1 : Math.min(level.checkpoints.length - 1, parseInt(store.get('flag') ?? -1, 10));
@@ -155,8 +131,8 @@ async function enter(id) {
   $('goldRow').innerHTML = Array.from({ length: totals.gold }, () => '<svg viewBox="0 0 24 24"><use href="#loot"/></svg>').join(''); $('goldRow').className = totals.gold > 10 ? 'many' : ''; $('goldRow').style.setProperty('--n', Math.ceil(totals.gold / 2)); $('total').textContent = '/' + totals.plain;
   $('toast').textContent = ''; resize(); toTitle(); advance(1 / 60);
   // Every shader the world has is made ready behind the cover, as many at once as the machine can manage, so nothing stops to be built on the way round.
-  renderer.setRenderTarget(composer.readBuffer); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.race([ready, new Promise((go) => setTimeout(go, 12000))]); if (entering !== ticket) return;
-  composer.render(); cover.hidden = true; settled = false; slow = frames = before = 0;
+  renderer.setRenderTarget(lens.raw); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.race([ready, new Promise((go) => setTimeout(go, 12000))]); if (entering !== ticket) return;
+  draw(); cover.hidden = true; settled = false; slow = frames = before = 0;
 }
 function showWorlds() {
   $('worlds').innerHTML = WORLDS.map((w, i) => { const s = +keep.get(w.save + 'best') || 0, n = (keep.get(w.save + 'seals') ?? '').split(',').filter(Boolean).length; return `<li><button class="world" data-id="${w.id}" style="--a:${w.colors[0]};--b:${w.colors[1]};--c:${w.colors[2]}" ${w.id === pack.id ? 'aria-current="true"' : ''}><svg viewBox="0 0 64 64" aria-hidden="true">${w.emblem}</svg><span><b>${w.name}</b><small>${s ? `Best ${s.toLocaleString('en')}${n ? `, ${n} seal${n > 1 ? 's' : ''}` : ''}` : 'Not finished yet'}</small></span></button></li>`; }).join('');
@@ -178,10 +154,11 @@ function show(id) { if (id === 'title') { showSeals(); showWorlds(); $('practice
   document.body.classList.toggle('playing', id === null); }
 function begin(from = -1) {
   sound.start(); practice = from; if (from < 0) game.reset(); else game.startAt(from); lead = from < 0 ? 0 : rival?.splits[from] ?? 0; $('tag').hidden = from < 0;
-  view.clear(); tape = from < 0 ? new Tape(course) : null; splitT = 0; $('split').className = ''; mode = 'play'; show(null); lastTick = 0;
+  view.clear(); fresh(); tape = from < 0 ? new Tape(course) : null; splitT = 0; $('split').className = ''; mode = 'play'; show(null); lastTick = 0;
   view.beacons.forEach((b, i) => b.lit(i <= from));
   setHour(view.hourAt(game.at)); behind(); shout('Ready', 1400); hud(true); canvas.focus?.();
 }
+function fresh() { ribbon?.clear(); }
 function setHour(k) { hour = k; view.hour(k); }
 function behind() { cam.yaw = game.yaw; cam.slope = 0; view.hero.face(game.yaw); }
 function carryOn() { // time ran out, but the way back to the last flag is open
@@ -244,7 +221,7 @@ function handle(ev) {
   const live = mode === 'play', { fx, palette: P } = view, T = pack.text;
   for (const e of ev) {
     if (view.handle(e, live)) continue; // the world knows best
-    if (e.type === 'peach') { fx.burst(e.p, e.gold ? 46 : 16, e.gold ? P.gold : P.loot, e.gold ? 7 : 4, { size: e.gold ? 0.3 : 0.22, life: 0.6, glow: e.gold ? 2 : 1.2, grav: 4 }); if (live) { sound.play(e.gold ? 'gold' : 'peach'); if (e.gold) toast(T.gold); } }
+    if (e.type === 'peach') { const c = e.gold ? P.gold : P.loot; fx.emit(e.p, [0, 0, 0], c[0], { size: e.gold ? 4.2 : 2, life: e.gold ? 0.55 : 0.32, glow: e.gold ? 2.2 : 1.3, shape: RING }); for (let i = 0; i < (e.gold ? 14 : 4); i++) { const a = i * 2.4, s = e.gold ? 3.4 : 2.2; fx.emit(e.p, [Math.cos(a) * s, 1 + (i % 3) * 1.3, Math.sin(a) * s], i % 2 ? c[1 % c.length] : '#fffbe8', { size: e.gold ? 0.5 : 0.34, life: 0.55 + (i % 4) * 0.12, glow: 1.9, grav: 1.5, drag: 2.4, shape: STAR }); } fx.burst(e.p, e.gold ? 46 : 16, e.gold ? P.gold : P.loot, e.gold ? 7 : 4, { size: e.gold ? 0.3 : 0.22, life: 0.6, glow: e.gold ? 2 : 1.2, grav: 4 }); if (live) { sound.play(e.gold ? 'gold' : 'peach'); if (e.gold) toast(T.gold); } }
     else if (e.type === 'hit') {
       if (e.speed > 3.5) { const k = clamp((e.speed - 3) / 12, 0.1, 1); shake = Math.max(shake, k * 0.3); const d = view.dust(game.ball); fx.burst(e.p, Math.round(4 + 8 * k), d.c, 2 + 3 * k, { size: 0.3, life: 0.45, up: 0.6 }); if (e.n[1] > 0.6) for (let i = 0; i < 12 + 10 * k; i++) { const a = Math.random() * 6.283, s = 2.4 + 4 * k; fx.emit([e.p[0] + Math.cos(a) * 0.3, e.p[1] + 0.08, e.p[2] + Math.sin(a) * 0.3], [Math.cos(a) * s, 0.4, Math.sin(a) * s], d.c[i % d.c.length], { size: d.size * 1.5, life: 0.5, drag: 4, glow: d.glow }); } if (live) sound.play('hit', k); }
     } else if (e.type === 'boost') {
@@ -315,6 +292,7 @@ function advance(dt) {
   const mk = hero.mark.material.uniforms.k; let shown = 0;
   if (b.air > 0.12 && game.state !== 'goal' && game.state !== 'fall') { const y = game.world.groundBelow(b.p[0], b.p[1] - 0.1, b.p[2], 16); if (y !== null) { hero.mark.position.set(b.p[0], y + 0.04, b.p[2]); shown = 1; } }
   mk.value += (shown - mk.value) * damp(16, dt);
+  touch.set(b, b.air < 0.06 && game.state !== 'fall'); if (mode !== 'pause') ribbon.update(dt, b, game.state === 'fall' ? 0 : clamp((speed - 8) / 9, 0, 1));
   fx.update(mode === 'pause' ? 0 : dt);
   sound.frame(speed, rolling, mode === 'play' && game.state === 'play', view.feel(b));
   drive(dt, t, speed);
@@ -324,8 +302,8 @@ function advance(dt) {
   // Snap the shadow frustum to whole texels so edges do not crawl.
   const { sun, sunDir } = view, texel = 48 / 2048 * 4; sun.target.position.set(Math.round(ballPos.x / texel) * texel, Math.round(ballPos.y / texel) * texel, Math.round((ballPos.z - 5) / texel) * texel);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 70);
-  const { dark = 0, flash = 0 } = view.storm ?? {}; gloom.enabled = dark > 0.004; gloom.uniforms.storm.value = dark; gloom.uniforms.flash.value = calm ? 0 : flash;
-  blaze *= 1 - damp(3.2, dt); finish.uniforms.flash.value = blaze < 0.01 ? 0 : blaze; finish.uniforms.rush.value = calm ? 0 : rush; finish.uniforms.dim.value += ((mode === 'pause' || game.state === 'timeup' ? 1 : 0) - finish.uniforms.dim.value) * damp(6, dt);
+  const { dark = 0, flash = 0 } = view.storm ?? {}; lens.storm.value = dark; lens.flash.value = calm ? 0 : flash;
+  blaze *= 1 - damp(3.2, dt); lens.blaze.value = blaze < 0.01 ? 0 : blaze; lens.rush.value = calm ? 0 : rush; lens.dim.value += ((mode === 'pause' || game.state === 'timeup' ? 1 : 0) - lens.dim.value) * damp(6, dt);
 }
 
 function drive(dt, t, speed) {
@@ -374,24 +352,25 @@ function loop(now) {
   const raw = (now - last) / 1000; last = now;
   if (window.__game.hold || !view || !$('load').hidden) return;
   advance(clamp(raw, 0, 0.05));
-  composer.render();
-  // If the machine is struggling, trade sharpness for speed.
+  draw();
+  // If the machine is struggling, do without the soft shade first, and then trade sharpness for speed.
   if (settled || raw > 0.2 || time.value < 4) return;
   slow += raw;
   if (++frames < 90) return;
   const ms = (slow / 90) * 1000; slow = frames = 0;
   if (before && ms > before * 0.9) { quality = Math.min(1, quality + 0.17); settled = true; resize(); } // it did not help, so the limit is elsewhere
+  else if (ms > 23 && lens.rich) lens.rich = false;
   else if (ms > 23 && quality > 0.5) { before = ms; quality = Math.max(0.5, quality - 0.17); resize(); }
   else before = 0;
 }
 
 // Hooks for automated checks: step the game by hand and draw single frames.
 window.__peach = window.__game = {
-  hold: false, auto: false, cam, camera, renderer, sound, begin, enter, keys, resize, setHour, ui,
+  hold: false, auto: false, cam, camera, renderer, lens, sound, begin, enter, keys, resize, setHour, ui,
   get game() { return game; }, get scene() { return scene; }, get level() { return level; }, get demo() { return demo; }, get view() { return view; }, get pack() { return pack; },
   get mode() { return mode; }, get quality() { return quality; }, get seals() { return seals; }, get rival() { return rival; }, set rival(v) { rival = v; },
-  step(sec, dt = 1 / 60, each) { for (let s = 0; s < sec; s += dt) { each?.(); advance(dt); } composer.render(); },
-  draw() { composer.render(); },
+  step(sec, dt = 1 / 60, each) { for (let s = 0; s < sec; s += dt) { each?.(); advance(dt); } draw(); },
+  draw() { draw(); if (lens.rich) draw(); }, // twice, since glass shows the picture before
 };
 const hot = window.claude?.hot, KEEP = ['checkpoint', 'time', 'got', 'count', 'gold', 'falls', 'elapsed', 'again', 'section', 'singed'];
 enter(keep.get('tumbleworlds-world') ?? WORLDS[0].id).then(() => {

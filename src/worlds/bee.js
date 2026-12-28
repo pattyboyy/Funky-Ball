@@ -85,6 +85,6 @@ export default {
   id: 'bee', save: 'beeline-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['rung', 'dry', 'dizzy', 'shave', 'hump', 'floor'],
-  look: { exposure: 1, bloom: [0.2, 0.45, 1.35], css: CSS },
+  look: { exposure: 1, bloom: [0.2, 0.45, 1.35], shade: { k: 0.75, tint: [0.13, 0.17, 0.15] }, grade: { lift: [0.0, 0.0, 0.0], gain: [1.02, 1.0, 0.965], rich: 0.2, punch: 0.22, edge: 0.22 }, css: CSS },
   text: TEXT,
 };

@@ -1,6 +1,7 @@
 // Paint and light for the kitchen: a cartoon from the days when they were painted on celluloid. Every colour comes in three flat shades with hard edges between them,
 // the edges break up into printers' dots, food shines in hard white spots, and the outlines (see pen.js) are inked on last.
 import * as THREE from 'three';
+import { varnish } from '../../glass.js';
 import { lend, BALL } from '../../bend.js';
 import { paint } from './paint.js';
 
@@ -48,5 +49,6 @@ export function materials() {
     ember: bright(2.2, 0.55, 0.12), glowcold: bright(1.5, 2.1, 2.3), dark: bright(0.02, 0.014, 0.03), glow: bright(2.4, 1.5, 0.6), flame: bright(0.5, 1.1, 2.6),
   };
   for (const k of ['white', 'cream', 'red', 'black', 'wood', 'brown', 'jade', 'blue', 'yellow', 'green', 'pink', 'frostrib', 'flourdot']) M[k].userData.into = 'dyed';
+  varnish(M, 'table lacquer lacquerb tray susana susanb chute', { k: 0.55, soft: 0.5 }); varnish(M, 'steel iron plate slurp noodle', { k: 0.45, soft: 1 });
   M.lacquerw = M.lacquer; M.goodsw = M.goods; M.border = M.trim; M.under = M.steelside; return M;
 }

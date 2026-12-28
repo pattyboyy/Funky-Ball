@@ -35,10 +35,12 @@ A Monkey Ball style game: tilt the stage, roll the hero, pick things up on the w
 | `src/shapes.js`, `src/course.js`, `src/pieces.js` | Building blocks: paths and slabs, the land-by-land course builder, and the growing box of moving pieces |
 | `src/flows.js` | Moving water: currents, bubbles that carry, slow sinking, swells |
 | `src/kit.js`, `src/bend.js` | Drawing the course, flags and chevrons; tilting the world around the ball |
-| `src/pen.js` | An ink line round everything, for worlds that are drawn like a cartoon (`look.lines` in the pack) |
+| `src/lens.js` | From the drawn scene to the finished picture: soft shade in corners, glow, each world's own colours (`look.shade`, `look.grade`), the blur of speed |
+| `src/glass.js` | What shows its surroundings: the glass ball, and polished or wet floors (`varnish` in a world's materials) |
+| `src/pen.js` | The ink line round everything, for worlds that are drawn like a cartoon (`look.lines` in the pack) |
 | `src/actors.js` | The glass ball, the ghost and landing mark (and the monkey and his peaches) |
 | `tools/preload.mjs` | Writes the list of files each world needs into `index.html`, so the page can ask for all of them at once. Run it after adding a file or an import |
-| `tools/look.js` | For the browser console: a contact sheet of a whole course, close-ups, and what each stretch costs to draw |
+| `tools/look.js` | For the browser console: a contact sheet of a whole course, close-ups, what each stretch costs to draw, and two looks side by side |
 | `src/audio.js`, `src/fx.js`, `src/map.js`, `src/seals.js`, `src/ghost.js`, `src/textures.js` | Sound engine, particles, little map, seals, ghost of the best run, painting helpers |
 
 Peach Heist is `src/worlds/peach.js` with `level`, `journey`, `game`, `stage`, `dress`, `paintings`, `scrolls`, `ink`, `sky`, `life`, `bombs` and `feats` in `src/`. Every later world has a folder:

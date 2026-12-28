@@ -2,6 +2,7 @@
 // table is concerned. Each has thrown its light into a chart of the whole course beforehand, in two parts that take turns, so everything that stands or rolls near one is lit by it, in step with the
 // music; and none of them comes on until the machine has woken up that far.
 import * as THREE from 'three';
+import { varnish } from '../../glass.js';
 import { lend, BALL } from '../../bend.js';
 import { paint } from './paint.js';
 
@@ -75,5 +76,6 @@ export function materials() {
     chromes: tone({ metal: 1, blur: 0.08 }), metal: tone({ metal: 0.9, blur: 0.3 }), paint: tone({ coat: 1 }), matt: tone({}), plastic: tone({ coat: 1, lit: 1.1 }), glow: tone({ own: 1.5 }), bulb: tone({ bulb: 3 }), insert: tone({ bulb: 1.5 }), band: tone({ fur: 0.25 }), skin: tone({ fur: 0.35, own: 0.1 }),
     glasses: new THREE.MeshBasicMaterial({ color: '#bcd0ff', transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }),
   };
+  for (const k of Object.keys(INKS)) if (k !== 'baize' && k !== 'hood') varnish(M, k, { k: INKS[k][2] === 'steel' ? 0.8 : 0.72, soft: 0.4, metal: INKS[k][2] === 'steel' ? 0.6 : 0 }); // under a dozen coats of varnish
   M.border = M.edge = M.trim; M.under = M.ply; M.tile = M.lane; return M;
 }

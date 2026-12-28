@@ -87,7 +87,7 @@ export default {
   id: 'quire', save: 'marginal-gains-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['wet', 'sealed', 'whisker', 'jonah', 'gallant', 'untouched'],
-  look: { exposure: 1, bloom: [0.26, 0.5, 1.1], css: CSS, lines: { k: 0.9, ink: [0.045, 0.018, 0.01], reach: [20, 90] } },
+  look: { exposure: 1, bloom: [0.26, 0.5, 1.1], shade: { k: 0.8, tint: [0.22, 0.09, 0.03] }, grade: { lift: [0.01, 0.002, 0.0], gain: [1.01, 1.0, 0.985], rich: 0.1, punch: 0.12 }, css: CSS, lines: { k: 0.9, ink: [0.045, 0.018, 0.01], reach: [20, 90] } },
   text: TEXT,
 };
 void BEAT;

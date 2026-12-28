@@ -95,6 +95,6 @@ export default {
   id: 'yarn', save: 'loose-thread-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['pins', 'strike', 'booped', 'caught', 'hooped', 'leap', 'pricked', 'poised'],
-  look: { exposure: 1, bloom: [0.22, 0.5, 1.05], css: CSS },
+  look: { exposure: 1, bloom: [0.22, 0.5, 1.05], shade: { k: 0.85, tint: [0.13, 0.09, 0.27] }, grade: { lift: [0.004, 0.0, 0.014], gain: [1.02, 1.0, 0.985], rich: 0.12, punch: 0.18 }, css: CSS },
   text: TEXT,
 };

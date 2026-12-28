@@ -1,6 +1,7 @@
 // Who lives in the garden: Clementine, inside her dewdrop, with far too much pollen on; everybody she has to get past; and what she stops for.
 import * as THREE from 'three';
 import { landingMark } from '../../actors.js';
+import { AROUND, SEEN, paleShadow } from '../../glass.js';
 import { V, dye, blend, lump, rod, merge, Swarm, rand } from '../../kit.js';
 import { wash } from './look.js';
 
@@ -19,18 +20,20 @@ export const wings = pairs;
 // ---------------------------------------------------------------- Clementine
 // A drop of dew as hard as glass. The pollen that comes off her sticks to it, and the more she has the more there is.
 function dewdrop(time) {
-  const boost = { value: 0 }, dusty = { value: 0 }, make = (side) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side, uniforms: { time, boost, dusty },
-    vertexShader: 'varying vec3 o,n,w; void main(){ o=normalize(position); n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-    fragmentShader: `varying vec3 o,n,w; uniform float time, boost, dusty; float h3(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
+  const boost = { value: 0 }, dusty = { value: 0 }, make = (side) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side, uniforms: { time, boost, dusty, ...SEEN },
+    vertexShader: 'varying vec3 o,n,w; varying float ground; void main(){ o=normalize(position); n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; ground=modelMatrix[3].y-.5; gl_Position=projectionMatrix*viewMatrix*p; }',
+    fragmentShader: `varying vec3 o,n,w; varying float ground; uniform float time, boost, dusty; ${AROUND} float h3(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
       void main(){ vec3 N=normalize(n), V=normalize(cameraPosition-w); bool back=dot(N,V)<0.; if(back) N=-N; float nv=clamp(dot(N,V),0.,1.), f=pow(1.-nv,2.4);
         vec3 L=normalize(vec3(-.45,.8,.4)), R=reflect(-V,N); float lit=dot(N,L); vec3 c=mix(vec3(.62,.84,.92),vec3(1.,.98,.9),smoothstep(.5,-.7,lit)); // like any drop, it is dark towards the light and bright on the far side
         c=mix(c,vec3(.20,.42,.62),smoothstep(.1,.95,lit)*.55); float a=.05+.62*f+.10*smoothstep(.2,1.,lit); a=max(a,smoothstep(.34,.12,nv)*.72); c=mix(c,vec3(.13,.25,.42),smoothstep(.24,.08,nv)*.7);
         if(back) a*=.45; else { float sp=smoothstep(.955,.972,dot(R,L)); vec3 r2=normalize(vec3(.5,-.55,.4)); float low=smoothstep(.86,.97,dot(N,r2))*.5; c=mix(c,vec3(1.12),max(sp,low)); a=max(a,max(sp,low*.8)); }
         { vec3 g=o*5.2, id=floor(g), q=fract(g)-.5; float s=h3(id); vec3 at=(vec3(h3(id+3.),h3(id+7.),h3(id+11.))-.5)*.46; float r=length(q-at), size=.13+.12*s; float on=step(s,.16+.42*dusty)*smoothstep(size,size-.05,r); if(on>0.){ vec3 y=mix(vec3(.93,.60,.10),vec3(1.05,.82,.28),smoothstep(size,.02,r)); c=mix(c,y,on); a=mix(a,back?.6:.95,on); } }
-        c+=vec3(1.,.66,.2)*boost*f*1.4; gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),a);
+        c+=vec3(1.,.66,.2)*boost*f*1.4; vec3 lin=pow(max(c,0.),vec3(2.2));
+        if(!back){ float rim=smoothstep(.8,.1,nv); vec4 far=through(w,N,1.1*rim*rim); float e=far.a*rim; lin=mix(lin,far.rgb*vec3(.86,.96,1.02)+lin*.25*f,e*.72); a=max(a,e*.84); vec4 m=around(w,R,ground); lin=mix(lin,m.rgb,m.a*f*.4); float shine=glint(N); lin+=shine; a=max(a,shine); } // water bends the view more than glass does
+        gl_FragColor=vec4(lin,a);
         #include <colorspace_fragment>
       }` });
-  const shell = new THREE.Group(), g = new THREE.SphereGeometry(0.5, 48, 32), inner = new THREE.Mesh(g, make(THREE.BackSide)), outer = new THREE.Mesh(g, make(THREE.FrontSide)); inner.renderOrder = 1; outer.renderOrder = 3; outer.castShadow = true; shell.add(inner, outer); return { shell, outer, dusty };
+  const shell = new THREE.Group(), g = new THREE.SphereGeometry(0.5, 48, 32), inner = new THREE.Mesh(g, make(THREE.BackSide)), outer = new THREE.Mesh(g, make(THREE.FrontSide)); inner.renderOrder = 1; outer.renderOrder = 3; paleShadow(outer); shell.add(inner, outer); return { shell, outer, dusty };
 }
 const FUR = '#f6a723', DARK = '#4a2c22', DUSTY = '#ffd95a';
 export const clementine = () => function buildHero(time) {

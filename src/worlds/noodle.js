@@ -95,6 +95,6 @@ export default {
   id: 'noodle', save: 'use-your-noodle-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['lap', 'clean', 'toss', 'both', 'bells', 'skim'],
-  look: { exposure: 1, bloom: [0.2, 0.4, 1.2], css: CSS, lines: { k: 0.92, ink: [0.022, 0.012, 0.035], reach: [22, 95] } },
+  look: { exposure: 1, bloom: [0.2, 0.4, 1.2], shade: { k: 0.8, tint: [0.14, 0.03, 0.18] }, grade: { lift: [0.01, 0.0, 0.02], gain: [1.02, 1.0, 0.97], rich: 0.08, punch: 0.1 }, css: CSS, lines: { k: 0.92, ink: [0.022, 0.012, 0.035], reach: [22, 95] } },
   text: TEXT,
 };

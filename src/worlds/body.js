@@ -88,6 +88,6 @@ export default {
   id: 'body', save: 'inside-job-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['flow', 'whole', 'spark', 'heartfelt', 'tasty', 'drummed'],
-  look: { exposure: 1, bloom: [0.32, 0.55, 1.05], css: CSS },
+  look: { exposure: 1, bloom: [0.32, 0.55, 1.05], shade: { k: 0.8, tint: [0.12, 0.05, 0.26] }, grade: { lift: [0.006, 0.0, 0.016], gain: [1.03, 1.0, 0.98], rich: 0.1, punch: 0.16 }, css: CSS },
   text: TEXT,
 };

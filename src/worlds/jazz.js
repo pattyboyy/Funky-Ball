@@ -100,6 +100,6 @@ export default {
   id: 'jazz', save: 'midnight-strut-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['band', 'gliss', 'taxi', 'crashed', 'rolled', 'soloed', 'honks', 'kicks'],
-  look: { exposure: 1, bloom: [0.42, 0.55, 1.0], css: CSS },
+  look: { exposure: 1, bloom: [0.42, 0.55, 1.0], shade: { k: 0.85, tint: [0.07, 0.02, 0.20] }, grade: { lift: [0.016, 0.0, 0.04], gain: [1.04, 1.0, 0.96], rich: 0.1, punch: 0.16 }, css: CSS },
   text: TEXT,
 };

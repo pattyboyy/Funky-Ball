@@ -85,7 +85,7 @@ export default {
   id: 'tilt', save: 'full-tilt-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['skill', 'spelled', 'swept', 'spun', 'steady', 'bumped'],
-  look: { exposure: 1, bloom: [0.34, 0.55, 1.05], css: CSS },
+  look: { exposure: 1, bloom: [0.34, 0.55, 1.05], shade: { k: 0.85, tint: [0.12, 0.02, 0.18] }, grade: { lift: [0.012, 0.0, 0.028], gain: [1.03, 1.0, 0.96], rich: 0.06, punch: 0.14 }, css: CSS },
   text: TEXT,
 };
 void BEAT;

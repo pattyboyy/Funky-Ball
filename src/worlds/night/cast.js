@@ -27,7 +27,7 @@ function orb(time, dim) {
         #include <colorspace_fragment>
       }` });
   const shell = new THREE.Group(), g = new THREE.SphereGeometry(0.5, 48, 32), inner = new THREE.Mesh(g, make(THREE.BackSide)), outer = new THREE.Mesh(g, make(THREE.FrontSide)); inner.renderOrder = 1; outer.renderOrder = 3; shell.add(inner, outer);
-  const corona = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time, boost, dim }, vertexShader: 'varying vec2 u; void main(){ u=position.xy*2.1; vec4 m=viewMatrix*vec4(modelMatrix[3].xyz,1.); m.xy+=u; m.z+=.35; gl_Position=projectionMatrix*m; }',
+  const corona = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time, boost, dim }, vertexShader: 'varying vec2 u; void main(){ u=position.xy*2.1; vec4 m=viewMatrix*vec4(modelMatrix[3].xyz,1.); m.xy+=u; m.z+=.35; vec4 n=projectionMatrix*vec4(m.xy,m.z+1.7,1.); gl_Position=projectionMatrix*m; gl_Position.z=n.z/n.w*gl_Position.w; }',
     fragmentShader: `varying vec2 u; uniform float time, boost, dim; void main(){ float r=length(u), a=atan(u.y,u.x), o=max(r-.47,0.); float rays=.62+.22*sin(a*9.+time*.5)*sin(a*5.-time*.35)+.16*sin(a*23.-time*.9); float k=exp(-o*mix(4.6,3.2,boost))*smoothstep(.36,.52,r)*rays+exp(-o*1.5)*.10*smoothstep(.2,.5,r); k*=smoothstep(2.1,1.2,r); gl_FragColor=vec4(vec3(1.25,.62,.16)*k*dim*(.62+.8*boost),1.); }` })); corona.renderOrder = 2; corona.frustumCulled = false;
   return { shell, outer, corona, boost };
 }

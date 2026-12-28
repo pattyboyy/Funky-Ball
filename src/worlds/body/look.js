@@ -1,6 +1,7 @@
 // Living tissue, as it looks when somebody has put a lamp behind it. Nothing in here is quite solid: light goes in at one side and comes out at the other in the colour of whatever it went through, there are
 // things to be seen a little way below the surface, it is all wet, and wherever the ball goes the cells round it light up. Every heartbeat sends a ring of light out through the lot.
 import * as THREE from 'three';
+import { varnish } from '../../glass.js';
 import { lend, BALL } from '../../bend.js';
 import { paint } from './paint.js';
 
@@ -76,5 +77,6 @@ export function materials() {
     red: lamb('#f0304a', { wet: 1.2, soft: 1.1, rim: 0.6, glow: '#ff9a8a' }), fat: lamb('#ffd35a', { cell: [[0.55, -0.25, 0.3, 0.3]], nuc: '#d9762a', nk: 0.8, wet: 1.4, soft: 1.2, rim: 0.6 }), round: dyed({ cell: [[0.12, -0.05, 0.1, 0.42]], nuc: '#5a1f9a', glow: '#d8a0ff', nk: 0.85, grain: 5, wet: 1.3, soft: 1.1, rim: 0.8 }), cell: lamb('#ffb8d0', { cell: [[0, 0, 0, 0.66]], nuc: '#7a1f9a', glow: '#ff9af0', nk: 0.9, grain: 4.5, wet: 1.4, soft: 1.1, rim: 0.8 }),
     acid: lamb('#86c414', { wave: 0.8, wet: 1.6, soft: 0.5, own: 0.16, rim: 0.9, extra: 'col+=vec3(.9,1.,.35)*smoothstep(.62,.8,n2(vAt.xz*.8+vec2(airTime*.2,0.))*.6+n2(vAt.xz*2.1-airTime*.3)*.4)*.35;' }), artery: lamb('#ff4a5a', { run: [3, 0.8333], wet: 1, soft: 0.9, glow: '#ffd0a0', rim: 0.5 }), venous: lamb('#5a6af0', { run: [3, -0.4167], wet: 1, soft: 0.9, glow: '#a8c8ff', rim: 0.5 }), wire: dyed({ run: [2, 0.8333], wet: 0.6, soft: 0.8, glow: '#fff0a0', rim: 0.6 }),
   };
+  varnish(M, 'vein cart joint gut stomach heart muscle chamber sleeve lung spine throat tongue tube brain eye nose skin', { k: 0.42, soft: 1.8 }); varnish(M, 'tear', { k: 0.7, soft: 0.8 });
   M.border = M.edge = M.lip; M.under = M.flesh; M.gold = lamb('#ffc83a', { wet: 1.6, soft: 0.8, own: 0.2 }); M.gilt = M.gold; return M;
 }

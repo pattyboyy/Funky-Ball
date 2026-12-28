@@ -86,6 +86,6 @@ export default {
   id: 'deep', save: 'full-fathom-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['hooped', 'lit', 'guest', 'hiccup', 'polite', 'slippery'],
-  look: { exposure: 1, bloom: [0.36, 0.5, 1.0], css: CSS },
+  look: { exposure: 1, bloom: [0.36, 0.5, 1.0], shade: { k: 0.85, tint: [0.02, 0.10, 0.15] }, grade: { lift: [0.0, 0.008, 0.024], gain: [1.05, 1.01, 0.96], rich: 0.2, punch: 0.2 }, css: CSS },
   text: TEXT,
 };

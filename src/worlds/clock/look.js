@@ -1,6 +1,7 @@
 // Metal, glass and polish. Nothing in a clock is dull, so nearly everything here is drawn by what it reflects: a dark walnut case with a lamp shining in at the glass door, or, once she is out,
 // a hall at one in the morning with the moon at one end and the last of the fire at the other. Enamel is coloured glass over engraved brass, and flashes from underneath.
 import * as THREE from 'three';
+import { varnish } from '../../glass.js';
 import { lend, BALL } from '../../bend.js';
 import { paint } from './paint.js';
 
@@ -62,5 +63,6 @@ export function materials() {
     pane: tone({ coat: 1, own: 0.3 }, { transparent: true, opacity: 0.55, depthWrite: false }),
     rubyg: std('#ff1f45', { glass: 1, coat: 1, blur: 0.12, own: 0.22 }, { flatShading: true }),
   };
+  varnish(M, 'emerald royal amber crimson violet teal rose night ivory', { k: 0.85, soft: 0.5 }); varnish(M, 'parquet slate', { k: 0.55, soft: 1.2 }); varnish(M, 'wheel steel brass gold', { k: 0.5, soft: 0.9, metal: 0.8 });
   M.border = M.edge = M.brass; M.under = M.case; return M;
 }

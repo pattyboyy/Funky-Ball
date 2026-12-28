@@ -98,6 +98,6 @@ export default {
   id: 'night', save: 'night-shift-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['alight', 'feather', 'outrun', 'nose', 'lucky', 'chorus'],
-  look: { exposure: 1, bloom: [0.32, 0.5, 1.15], css: CSS },
+  look: { exposure: 1, bloom: [0.32, 0.5, 1.15], shade: { k: 0.85, tint: [0.10, 0.02, 0.12] }, grade: { lift: [0.014, 0.0, 0.03], gain: [1.04, 1.0, 0.95], rich: 0.08, punch: 0.14 }, css: CSS },
   text: TEXT,
 };

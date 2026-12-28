@@ -94,6 +94,6 @@ export default {
   id: 'clock', save: 'against-the-clock-', level: buildLevel, Game, seals: SEALS, ranks: RANKS, feats: 6, tune, map, build,
   marks: Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods: Object.fromEntries(LANDS.map(([n, , m]) => [n, m])),
   keep: ['spare', 'escaped', 'song', 'tour', 'peal', 'cheese'],
-  look: { exposure: 1, bloom: [0.3, 0.5, 1.1], css: CSS },
+  look: { exposure: 1, bloom: [0.3, 0.5, 1.1], shade: { k: 0.8, tint: [0.10, 0.03, 0.03] }, grade: { lift: [0.01, 0.0, 0.026], gain: [1.05, 1.01, 0.95], rich: 0.06, punch: 0.1 }, css: CSS },
   text: TEXT,
 };

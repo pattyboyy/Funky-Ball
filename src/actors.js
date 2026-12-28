@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Swarm } from './kit.js';
 import { lend } from './bend.js';
+import { AROUND, SEEN, paleShadow } from './glass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALL_R } from './physics.js';
 import { PAL } from './textures.js';
@@ -12,9 +13,9 @@ const rgb = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(',')})`;
 // Glass shell: clear above, tinted below, metal belt and studs so the spin reads.
 export function glassBall(time, { low = [1, 0.36, 0.2], high = [0.82, 0.97, 1], warm = [1, 0.8, 0.5], cool = [0.55, 0.85, 0.9], metal = [1, 0.74, 0.24], clear = 1, studs = 1, band = 0.05 } = {}) { // for somebody small and thin, `clear` glass with less metal on it
   const glass = (side) => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side, uniforms: { time, boost: { value: 0 } },
-    vertexShader: 'varying vec3 o,n,w; void main(){ o=normalize(position); n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-    fragmentShader: `varying vec3 o,n,w; uniform float boost;
+    transparent: true, depthWrite: false, side, uniforms: { time, boost: { value: 0 }, ...SEEN },
+    vertexShader: 'varying vec3 o,n,w; varying float ground; void main(){ o=normalize(position); n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; ground=modelMatrix[3].y-.5; gl_Position=projectionMatrix*viewMatrix*p; }',
+    fragmentShader: `varying vec3 o,n,w; varying float ground; uniform float boost; ${AROUND}
       void main(){ vec3 N=normalize(n), V=normalize(cameraPosition-w); bool back=dot(N,V)<0.; if(back) N=-N; // (not gl_FrontFacing: that is turned round along with the side that is drawn)
       float f=pow(1.-clamp(dot(N,V),0.,.9999),2.6); vec3 R=reflect(-V,N);
       float half_=step(0.,o.y);
@@ -28,14 +29,19 @@ export function glassBall(time, { low = [1, 0.36, 0.2], high = [0.82, 0.97, 1], 
       float g=max(belt,max(stud,pole)); vec3 au=${rgb(metal)}*(.7+.5*max(dot(N,normalize(vec3(-.5,.8,.4))),0.))+.5*pow(max(dot(R,normalize(vec3(-.5,.8,.4))),0.),12.);
       c=mix(c,au,g); a=mix(a,back?.75:.96,g);
       float sp=pow(max(dot(R,normalize(vec3(-.45,.85,.35))),0.),70.); if(!back){ c+=sp*2.2; a=max(a,sp); }
-      c+=vec3(1.,.5,.15)*boost*f*1.6;
-      gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),a);
+      c+=vec3(1.,.5,.15)*boost*f*1.6; vec3 lin=pow(max(c,0.),vec3(2.2));
+      if(!back){ float nv=clamp(dot(N,V),0.,1.), rim=smoothstep(.62,.12,nv), open=1.-g*.75; // the thick edge bends what is behind it, and mirrors what is before it
+        vec4 far=through(w,N,.62*rim*rim); float e=far.a*rim*open; lin=mix(lin,far.rgb*mix(vec3(1.),tint,.35)+lin*.18*f,e*.8); a=max(a,e*.86);
+        vec4 m=around(w,R,ground); float k=m.a*open*(.10+.75*f); lin=mix(lin,m.rgb*1.08,k*.7); a=max(a,k*.62);
+        lin+=m.rgb*m.a*g*.35; // and the metal on it shines with it
+        float shine=glint(N)*open; lin+=shine*vec3(1.1); a=max(a,shine); }
+      gl_FragColor=vec4(lin,a);
       #include <colorspace_fragment>
       }`,
   });
   const shell = new THREE.Group(), sg = new THREE.SphereGeometry(BALL_R, 48, 32);
   const inner = new THREE.Mesh(sg, glass(THREE.BackSide)), outer = new THREE.Mesh(sg, glass(THREE.FrontSide));
-  inner.renderOrder = 1; outer.renderOrder = 3; outer.castShadow = true;
+  inner.renderOrder = 1; outer.renderOrder = 3; paleShadow(outer);
   shell.add(inner, outer); return { shell, inner, outer };
 }
 // Everything in one joint of a figure becomes a single shape: the colour, glow, roughness and metal of each piece go along with its points. `loose` pieces stay on their own.
