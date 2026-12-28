@@ -91,7 +91,7 @@ export function buildBeacons(level, root, time, { wait = [1, 0.62, 0.18], done =
     const ringMat = new THREE.MeshStandardMaterial({ color: c0, metalness: 0.6, roughness: 0.3, emissive: e0, emissiveIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
     const ring = new THREE.Mesh(mergeGeometries([new THREE.RingGeometry(1.58, 1.78, 64), new THREE.RingGeometry(1.25, 1.3, 64)]).rotateX(-Math.PI / 2), ringMat);
     ring.position.set(p[0], p[1] + 0.012, p[2]); ring.receiveShadow = true; root.add(ring);
-    return { mat, ringMat, lit(on) { mat.uniforms.on.value = +on; ringMat.color.set(on ? c1 : c0); ringMat.emissive.set(on ? e1 : e0); } };
+    return { p, parts: [m, ring], mat, ringMat, lit(on) { mat.uniforms.on.value = +on; ringMat.color.set(on ? c1 : c0); ringMat.emissive.set(on ? e1 : e0); } };
   });
 }
 

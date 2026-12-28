@@ -461,8 +461,8 @@ export function sweeper(K, name, tag, fr, { v, P, off = 0, end = 4, side = 1, r 
   K.moving(name, tag, { bounce: 0.4, ...opts, pose }, make); return { fr, L, v, P, off, run, s, end, gone: (t) => { const x = s(t); return mod(t + off, P) >= run || x > L || x < end; }, meets: (a, b, t, T) => { const u = mod(t + off, P), x = L + over - v * u; for (const n of [0, P]) if ((x - b - 2.6) / v + n < T && (x - a + 2.6) / v + n > 0) return true; return false; }, near: (at, t) => { const u = mod(t + off, P); return u < run ? (s(t) - at) / v : P - u + (L + over - at) / v; } }; // `near`: seconds until it gets to a place, negative just after; `meets`: whether it comes between two places within the next T seconds
 }
 // A place to step aside: a little floor stuck on to the side of a road.
-export function bay(K, fr, s, side, { w, deep = 3, long = 3.4, wall, ...o }) {
-  const f = frameAt(fr, s), P = (x, d) => add(onPath(fr, s, side * x), f.f, d), h = w / 2; slabOf(K.Z, framesFrom([P(h - 0.05, 0), P(h + deep, 0)]), { w: long, ...o }); if (wall) { const e = long / 2 - 0.12; K.wall(P(h, -e), P(h + deep, -e), wall); K.wall(P(h, e), P(h + deep, e), wall); K.wall(P(h + deep - 0.12, -e), P(h + deep - 0.12, e), wall); } return { s, side, c: P(h + deep / 2, 0), long, deep, P };
+export function bay(K, fr, s, side, { w, deep = 3, long = 3.4, wall, slant = 0, ...o }) { // `slant`: how far the wall at the far end leans in, so that whoever only pushes forward slides out again
+  const f = frameAt(fr, s), P = (x, d) => add(onPath(fr, s, side * x), f.f, d), h = w / 2; slabOf(K.Z, framesFrom([P(h - 0.05, 0), P(h + deep, 0)]), { w: long, ...o }); if (wall) { const e = long / 2 - 0.12; K.wall(P(h, -e), P(h + deep, -e), wall); K.wall(P(h, e), P(h + deep, e - slant), wall); K.wall(P(h + deep - 0.12, -e), P(h + deep - 0.12, e - slant), wall); } return { s, side, c: P(h + deep / 2, 0), long, deep, P };
 }
 // The low walls of a road with openings left in them. `gaps` is a list of [side, from, to].
 export function fence(K, fr, w, gaps, o = {}) { const L = fr.at(-1).s; for (const e of [-1, 1]) { let a = 0; for (const [, b, c] of [...gaps.filter((g) => g[0] === e).sort((x, y) => x[1] - y[1]), [e, L, L]]) { if (b - a > 0.6) kerb(K.Z, stretch(fr, a, b), e * (w / 2 - (o.t ?? 0.3) / 2), o); a = c; } } }
@@ -1106,4 +1106,108 @@ export function liftramp(K, name, a, b, { w = 5, up = 2, P = 6, on = 3.4, move =
 export function bob(K, name, c, { R = 0.9, h = 2.2, L = 16, a = 3, b = a, P = 4, off = 0, yaw = 0, kick = 6, opts = {}, make }) {
   const at = (t) => { const u = ((t + off) / P) * TAU, x = a * Math.cos(u), z = b * Math.sin(u); return [c[0] + x * Math.cos(yaw) + z * Math.sin(yaw), c[1] + 0.12, c[2] - x * Math.sin(yaw) + z * Math.cos(yaw)]; };
   K.moving(name, 'bob', { kick, bounce: 0.3, ...opts, pose: (t) => { const p = at(t), x = p[0] - c[0], z = p[2] - c[2], d = Math.hypot(x, z); return { p, q: d < 1e-6 ? STILL : quatAxis(z / d, 0, -x / d, -Math.atan2(d, L)) }; } }, (B) => { if (make) make(B); else lathe(B, { mat: 'bob', segs: 20, profile: [[0.001, 0], [R * 0.55, 0.5], [R, 1.1], [R, h - 0.3], [R * 0.4, h], [0.001, h + 0.1]] }); hide(B); }); return { name, c, R, h, L, at, a, b, P };
+}
+
+// ---- Added for world 13, the painted book ----
+// A low wall whose distance from the middle of the road changes along the way.
+export const brim = (B, fr, x, o = {}) => kerb(B, fr.map((f) => ({ ...f, p: add(f.p, f.r, x(f.s)) })), 0, o);
+
+// A road drawn with a broad pen: wide where it runs across the nib and narrow where it runs along it. `nib` is the angle the pen is held at.
+export function penstroke(B, fr, { thick, thin, nib = 0.7, ease = 7, start = thick, end = thick, mat, side = mat, edge = mat, deep = 0.7, border = 0.3, cols = 4, tile = 3 }) {
+  const n = fr.length - 1, L = fr[n].s, raw = fr.map((f) => thin + (thick - thin) * Math.abs(Math.sin(yawOf(f.f) - nib))), half = fr.map((f, i) => { let a = 0, m = 0; for (let j = i; j >= 0 && f.s - fr[j].s < ease / 2; j--) { a += raw[j]; m++; } for (let j = i + 1; j <= n && fr[j].s - f.s < ease / 2; j++) { a += raw[j]; m++; } let w = a / m; w = start + (w - start) * smooth(f.s / ease); return (end + (w - end) * smooth((L - f.s) / ease)) / 2; });
+  const P = (i, x, y) => add(add(fr[i].p, fr[i].r, x), fr[i].u, y), up = fr[n >> 1].u, H = (s) => { const i = indexAt(fr, clamp(s, 0, L)), k = clamp((s - fr[i].s) / ((fr[i + 1]?.s ?? L) - fr[i].s || 1), 0, 1); return half[i] + ((half[i + 1] ?? half[i]) - half[i]) * k; };
+  B.patch({ mat, rows: n, cols, at: (i, j) => P(i, (half[i] - border) * (-1 + (2 * j) / cols), 0), uv: (i, j) => [((half[i] - border) * (-1 + (2 * j) / cols)) / tile, fr[i].s / tile], out: up });
+  for (const k of [-1, 1]) { B.patch({ mat: edge, rows: n, cols: 1, at: (i, j) => P(i, k * (half[i] - (j ? 0 : border)), 0), uv: (i, j) => [j, fr[i].s], out: up }); B.patch({ mat: side, rows: n, cols: 1, at: (i, j) => P(i, k * half[i], -j * deep), uv: (i, j) => [fr[i].s / 2, j], out: (i) => scale(fr[Math.min(i, n)].r, k) }); }
+  B.patch({ mat: side, rows: n, cols: 1, at: (i, j) => P(i, j ? half[i] : -half[i], -deep), out: scale(up, -1) }); for (const e of [0, n]) B.patch({ mat: side, rows: 1, cols: 1, at: (i, j) => P(e, j ? half[e] : -half[e], -i * deep), out: scale(fr[e].f, e ? 1 : -1) });
+  return { half: H, w: (s) => 2 * H(s), L };
+}
+
+// A path cut into short pieces that can each come and go. `cue(on)` gives, for the piece that starts and ends at those distances, its height and when nobody can touch it.
+const pieced = (K, tag, fr, { w, pitch, thick, mat, side, T, roam, opts, make }, cue) => { const L = fr.at(-1).s, n = Math.round(L / pitch), len = L / n; return Array.from({ length: n }, (_, i) => { const a = i * len, b = a + len, m = between(fr, a + len / 2), F = [between(fr, a - 0.03), m, between(fr, b + 0.03)].map((f, k) => ({ ...f, p: add(f.p, m.p, -1), s: k * (len / 2) })), { y, gone } = cue(a, b, i); return Object.assign(cued(K, `${tag}${i}`, tag, { T, roam, opts: { bounce: 0.05, grip: 0.1, ...opts }, gone, pose: (u) => ({ p: add(m.p, UP, y(u)), q: STILL }), make: (B) => { slabOf(B, F, { w, mat, side, edge: side, thick, border: 0.14, lip: 0.03 }); make?.(B, i, F); } }), { at: a + len / 2 }); }); };
+// A pen writes a road in front of you once it is set off, and the ink fades again behind you.
+export function scribe(K, tag, fr, { w, v = 6, wait = 0.5, keep = 9, pitch = 2.2, thick = 0.28, mat, side = mat, opts = {}, make }) {
+  const L = fr.at(-1).s, T = wait + L / v + keep + 1.6, list = pieced(K, tag, fr, { w, pitch, thick, mat, side, T, roam: 26, opts, make }, (a) => { const on = wait + a / v, off = on + keep; return { y: (u) => (u < on ? -24 : u < off ? 0 : -Math.min(24, 11 * (u - off) ** 2)), gone: (u) => u < on || u > off + 0.3 }; });
+  return { fr, L, w, v, wait, keep, T, list, nib: (u) => Math.min(L, v * Math.max(0, u - wait)), wet: (t, s) => (list[0].lit === null ? -1 : t - list[0].lit - wait - s / v) }; // `wet`: how long ago the pen was at s
+}
+// A road that something eats from behind once it is set off, at v metres a second.
+export function nibble(K, tag, fr, { w, v = 4.6, wait = 1.5, pitch = 2.2, thick = 0.5, back = 5, mat, side = mat, opts = {}, make }) {
+  const L = fr.at(-1).s, T = wait + L / v + back, list = pieced(K, tag, fr, { w, pitch, thick, mat, side, T, roam: 26, opts, make }, (a, b) => { const off = wait + (a + b) / 2 / v; return { y: (u) => (u < off - 0.35 ? 0 : u < off ? -0.05 * Math.abs(Math.sin(u * 40)) : -Math.min(26, 11 * (u - off) ** 2)), gone: (u) => u > off + 0.3 }; });
+  return { fr, L, w, v, wait, T, list, front: (t) => (list[0].lit === null ? null : v * (t - list[0].lit - wait)), lead: (t, s) => (list[0].lit === null ? L : s - v * (t - list[0].lit - wait)) };
+}
+
+// A black letter as tall as a house, standing across the road and shuffling from side to side: the way through is between its strokes. `xs` are the strokes.
+export function minim(K, name, fr, s, { xs, r = 0.52, h = 3.6, A = 1.4, P = 5, off = 0, mat = 'letter', opts = {}, make }) {
+  const yaw = yawOf(frameAt(fr, s).f), x = (t) => A * Math.sin(((t + off) / P) * TAU), gaps = xs.slice(1).map((b, i) => (b + xs[i]) / 2); K.moving(name, 'letter', { bounce: 0.25, ...opts, pose: (t) => ({ p: onPath(fr, s, x(t)), q: quatAxis(0, 1, 0, yaw) }) }, (B) => { for (const q of xs) lathe(B, { mat, segs: 4, at: [q, 0, 0], profile: [[r, 0.02], [r, h]] }); make?.(B); for (const o of B.parts) o.skip = true; });
+  return { name, s, xs, x, h, r, A, P, gaps, way: (t, near = 0) => { const X = gaps.map((g) => g + x(t)); return X.reduce((b, q) => (Math.abs(q - near) < Math.abs(b - near) ? q : b)); } };
+}
+
+// A cat goes for a walk: two paws that come down by turns at the places in `spots`, one after another, and then for a while no cat.
+export function paws(K, tag, spots, { beat = 0.75, rest = 4, high = 4.5, off = 0, yaws = spots.map(() => 0), opts = {}, make }) {
+  const n = spots.length, P = (n + 2) * beat + rest, age = (t) => mod(t + off, P), land = (i) => (i + 1) * beat, sky = 16;
+  const where = (e, t) => { const u = age(t); let i = e; while (i + 2 < n && u > land(i) + beat * 1.1) i += 2; const a = land(i); if (i === e && u <= a) { const k = clamp(1 - (a - u) / beat, 0, 1); return { i, p: add(spots[i], UP, sky * (1 - k * k)), down: k === 1 ? 1 : 0 }; } if (u >= a) { const k = clamp((u - a - beat * 1.1) / beat, 0, 1); return { i, p: add(spots[i], UP, i + 2 >= n ? sky * k * k : 0), down: k > 0 ? 0 : 1 }; } const from = land(i - 2) + beat * 1.1, k = clamp((u - from) / (a - from), 0, 1), m = ease01(Math.min(1, k * 1.25)); return { i, p: add(add(scale(spots[i - 2], 1 - m), spots[i], m), UP, high * Math.sin(Math.PI * Math.min(1, k)) ** 0.8), down: 0 }; };
+  for (const e of [0, 1]) K.moving(`${tag}${e}`, tag, { bounce: 0.1, kick: 4, ...opts, pose: (t) => { const q = where(e, t); return { p: q.p, q: quatAxis(0, 1, 0, yaws[q.i]) }; } }, (B) => make(B, e));
+  return { tag, n, P, beat, spots, yaws, age, land, where, soon: (i, t) => { const d = mod(land(i) - age(t), P); return d < beat ? 1 - d / beat : 0; }, since: (i, t) => mod(age(t) - land(i), P), clear: (i, t, d = 0.6) => { for (let k = 0; k <= d; k += 0.08) { const u = mod(age(t + k) - land(i) + 0.12, P); if (u < beat * 1.1 + 0.3) return false; } return true; } };
+}
+
+// A seal the size of a cartwheel that comes down on the road. It is hollow in the middle, for whoever dares to stand there.
+export function signet(K, name, p, { R = 2.4, hollow = 1.15, P = 4.4, on = 0.5, off = 0, high = 5, opts = {}, make }) {
+  const s = stab(K, name, 'signet', add(p, UP, 0.1), { P, off, on, high, fall: 0.2, opts: { bounce: 0.1, ...opts }, make: (B) => { lathe(B, { mat: 'signet', segs: 32, profile: [[0.001, 1.5], [hollow * 0.85, 1.4], [hollow, 0], [R, 0], [R, 1.3], [0.7, 2], [0.5, 4.5], [0.001, 4.6]] }); make?.(B); for (const o of B.parts) o.skip = true; } });
+  return { ...s, name, p, R, hollow, soon: (t) => { const u = P - mod(t + off, P); return u < 0.9 ? 1 - u / 0.9 : 0; }, hits: (q, t) => { const r = Math.hypot(q[0] - p[0], q[2] - p[2]); return s.down(t) > 0.62 && r > hollow - 0.42 && r < R + 0.2 && q[1] < p[1] + 1.6; } };
+}
+
+// The lists: riders with lances who come down the road towards you, each in his own lane, and leap off at the end.
+export function joust(K, tag, fr, { from = 2, to = fr.at(-1).s - 2, x = 2.3, v = 11, P = 9.5, n = 2, off = 0, opts = {}, make }) {
+  const T = (to - from) / v, side = (i) => (i % 2 ? 1 : -1), age = (i, t) => mod(t + off + (i * P) / n, P), s = (i, t) => { const u = age(i, t); return u < T ? to - v * u : null; };
+  const pose = (i, t) => { const u = age(i, t), o = ride(fr, clamp(to - v * Math.min(u, T), from, to), side(i) * x), k = clamp(u - T, 0, 1.7), f = [Math.sin(o.yaw), 0, Math.cos(o.yaw)], r = [Math.cos(o.yaw), 0, -Math.sin(o.yaw)]; return { p: add(add(add(o.p, f, v * 0.7 * k), r, side(i) * 6 * k), UP, k >= 1.7 ? -40 : 9 * k - 14 * k * k), q: quatAxis(0, 1, 0, o.yaw + Math.PI) }; };
+  for (let i = 0; i < n; i++) K.moving(`${tag}${i}`, tag, { bounce: 0.2, kick: 7, ...opts, pose: (t) => pose(i, t) }, (B) => { kerb(B, framesFrom([[0, 0.1, 1.3], [0, 0.1, -1.3]]), 0, { h: 2, t: 1.5, mat: 'rider' }); kerb(B, framesFrom([[0.35, 0.6, -1.2], [0.1, 0.6, -4.6]]), 0, { h: 0.34, t: 0.3, mat: 'rider' }); make?.(B, i); for (const o of B.parts) o.skip = true; });
+  return { tag, fr, from, to, x, v, P, n, T, side, age, s, pose, clear: (e, at, t, d = 1) => { for (let i = 0; i < n; i++) if (side(i) === e) for (let k = 0; k <= d; k += 0.1) { const q = s(i, t + k); if (q !== null && q > at - 2.4 && q < at + 6.4) return false; } return true; } };
+}
+
+// A siege engine: sit in its sling and it winds itself down, lets go, and throws you wherever `to` says. Gives what a launcher needs, and `ang(u)`, how far the arm has swung.
+export function trebuchet(K, name, p, yaw, { arm = 10, wait = 1.7, back = 1.3, T, reset = 3.5, make }) {
+  const f = [-Math.sin(yaw), 0, -Math.cos(yaw)], hinge = add(add(p, f, arm * 0.82), UP, arm * 0.57), ang = (u) => (u <= 0 ? 0 : u < wait ? -0.05 * ease01(u / wait) : u < wait + 0.42 ? 2.5 * ease01((u - wait) / 0.42) : u < wait + 1.2 ? 2.5 + 0.18 * Math.sin((u - wait - 0.42) * 9) * (1 - (u - wait - 0.42) / 0.78) : 2.5 * (1 - ease01((u - wait - 1.2) / reset)));
+  const body = cued(K, name, 'trebuchet', { T: wait + 1.3 + reset, gone: () => true, roam: arm + 4, pose: (u) => ({ p: hinge, q: quatMul(quatAxis(0, 1, 0, yaw), quatAxis(1, 0, 0, -ang(u))) }), make: (B) => { ball(B, { R: 0.3, mat: 'trebuchet' }); make?.(B); for (const o of B.parts) o.skip = true; } });
+  return { name, p, yaw, f, arm, hinge, wait, T, ang, body, at: (u) => add(p, f, -back * ease01(u / (wait * 0.8))) };
+}
+
+// A bridge hinged at its far end, hauled up and let down again. `a` is where you wait and `b` the doorstep.
+export function drawbridge(K, name, a, b, { w = 5, P = 7, on = 3.6, move = 1.1, up = 1.15, off = 0, thick = 0.35, mat, side = mat, rail, opts = {}, make }) {
+  const d = add(b, a, -1), run = Math.hypot(d[0], d[2]), D = Math.hypot(run, d[1]), a0 = Math.asin(d[1] / D), yaw = quatAxis(0, 1, 0, yawOf(d)), k = (t) => { const u = mod(t + off, P); return u < on ? 0 : u < on + move ? ease01((u - on) / move) : u < P - move ? 1 : 1 - ease01((u - P + move) / move); };
+  K.moving(name, 'drawbridge', { grip: 0.2, bounce: 0.03, ...opts, pose: (t) => ({ p: b, q: quatMul(yaw, quatAxis(1, 0, 0, a0 - up * k(t))) }) }, (B) => { const F = framesFrom([[0, 0, D], [0, 0, D / 2], [0, 0, 0]]); slabOf(B, F, { w, mat, side, edge: side, thick, border: 0.2, lip: 0.05 }); if (rail) for (const e of [-1, 1]) kerb(B, F, e * (w / 2 - 0.12), { h: 0.3, t: 0.2, mat: rail }); make?.(B, D); for (const o of B.parts) o.skip = true; });
+  return { name, a, b, D, w, P, off, on, k, down: (t, d2 = 0) => { for (let q = 0; q <= d2; q += 0.15) if (k(t + q) > 0.015) return false; return true; } };
+}
+
+// Rings of wall on a round floor that turn against each other, like the paper dials in an old book. Each has gaps, `half` a gap wide to either side.
+export function volvelle(K, tag, c, rings, { h = 1, t: thick = 0.34, mat, opts = {}, make }) {
+  const P = (r, yaw) => [-Math.sin(yaw) * r, 0, -Math.cos(yaw) * r]; return { c, rings: rings.map(({ r, gaps, half = 1.7, P: time, dir = 1, off = 0 }, i) => { const turn = (t) => dir * ((t / time) * TAU + off), H = gaps.map((g) => [mod(g - half / r, TAU), (2 * half) / r]).sort((a, b) => a[0] - b[0]);
+    K.moving(`${tag}${i}`, tag, { bounce: 0.12, ...opts, pose: (t) => ({ p: c, q: quatAxis(0, 1, 0, turn(t)) }) }, (B) => { H.forEach(([a, g], k) => { const from = a + g, to = H[(k + 1) % H.length][0] + (k + 1 === H.length ? TAU : 0), n = Math.max(2, Math.ceil(((to - from) * r) / 1.1)); kerb(B, framesFrom(Array.from({ length: n + 1 }, (_, j) => P(r, from + ((to - from) * j) / n))), 0, { h, t: thick, mat }); }); make?.(B, i); for (const o of B.parts) o.skip = true; });
+    const off2 = (yaw, t) => { let b = 9; for (const g of gaps) { const d = g + turn(t) - yaw, e = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(e) < Math.abs(b)) b = e; } return b; }; return { i, r, gaps, half, dir, P: time, turn, name: `${tag}${i}`, off: off2, open: (yaw, t, d = 0, room = 0.75) => { for (let k = 0; k <= d; k += 0.08) if (Math.abs(off2(yaw, t + k)) * r > half - room) return false; return true; } }; }) };
+}
+
+// The sea as they do it on a stage: rows of painted waves that slide to and fro across the way. You go through where there is a trough.
+export function billows(K, tag, fr, list, { w, wave = 6, gap = 2.9, h = 1.3, A = 2.2, P = 6, t: thick = 0.5, mat = 'wave', opts = {}, make }) {
+  const m = Math.ceil((w + 2 * A) / wave) + 1, W = m * wave, N = m * 16, high = (x) => { const u = mod(x, wave); return u < gap ? -0.3 : h * Math.sin((Math.PI * (u - gap)) / (wave - gap)) ** 0.55 - 0.05; };
+  return { W, wave, gap, high, rows: list.map(({ s, off = 0, dir = 1 }, i) => { const yaw = yawOf(frameAt(fr, s).f), x = (t) => dir * A * Math.sin(((t + off) / P) * TAU); K.moving(`${tag}${i}`, tag, { bounce: 0.15, ...opts, pose: (t) => ({ p: onPath(fr, s, x(t)), q: quatAxis(0, 1, 0, yaw) }) }, (B) => { const at = (j, y, z) => [(j / N) * W - W / 2, y === null ? high((j / N) * W) : y, z]; for (const e of [-1, 1]) B.patch({ mat, rows: 1, cols: N, at: (a, j) => at(j, a ? null : -0.4, (e * thick) / 2), out: [0, 0, e] }); B.patch({ mat, rows: 1, cols: N, at: (a, j) => at(j, null, (a - 0.5) * thick), out: UP }); make?.(B, i); for (const o of B.parts) o.skip = true; });
+    const troughs = (t) => Array.from({ length: m }, (_, k) => k * wave + gap / 2 - W / 2 + x(t)).filter((q) => Math.abs(q) < w / 2 - 0.9); return { i, s, x, troughs, way: (t, near = 0) => troughs(t).reduce((b, q) => (Math.abs(q - near) < Math.abs(b - near) ? q : b), 1e9) }; }) };
+}
+
+// An island that is not one. Stand on it for a while and it dives, and only comes up again when it thinks you have gone.
+export function leviathan(K, name, c, yaw, { R = 4, long = 1.5, stay = 3.8, sink = 1.6, under = 2, rise = 1.8, deep = 9, hump = 0.35, mat, side = mat, opts = {}, make }) {
+  const y = (u) => (u <= 0 ? 0 : u < stay ? -0.05 * Math.abs(Math.sin(u * 9)) * smooth((u - stay + 1.6) / 1.4) : u < stay + sink ? -deep * ((u - stay) / sink) ** 2 : u < stay + sink + under ? -deep : -deep * (1 - ease01((u - stay - sink - under) / rise))), prof = [[0.001, hump], [R * 0.45, hump * 0.86], [R * 0.8, hump * 0.4], [R, 0]], turn = ([a, b, z]) => [a, b, z * long];
+  const body = cued(K, name, 'whale', { T: stay + sink + under + rise + 0.3, plate: true, roam: deep + 3, opts: { grip: 0.4, bounce: 0.03, ...opts }, pose: (u) => ({ p: add(c, UP, y(u)), q: quatAxis(0, 1, 0, yaw) }), make: (B) => { lathe(B, { mat, segs: 40, out: UP, turn, profile: prof, uv: (i, j) => { const r = prof[i][0], a = (j / 40) * TAU; return [(r * Math.cos(a)) / 3, (r * long * Math.sin(a)) / 3]; } }); lathe(B, { mat: side, segs: 40, turn, profile: [[R, 0], [R * 1.03, -1], [R * 0.9, -2.4]] }); make?.(B); } });
+  return { name, c, yaw, R, long, stay, y, body, left: (t) => (body.lit === null ? stay : stay - (t - body.lit)), up: (t) => body.lit === null || y(t - body.lit) > -0.2 };
+}
+
+// A ship that puts out as soon as somebody is aboard, rolls all the way across, waits at the far side and comes back empty.
+export function voyage(K, name, tag, fr, { T, wait = 1.2, hold = 3, back = 5, roll = 0.09, sway = 3.2, pitch = 0.04, opts = {}, make }) {
+  const L = fr.at(-1).s, slow = (k) => { const a = 0.14, v = 1 / (1 - a); k = clamp(k, 0, 1); return k < a ? (0.5 * v * k * k) / a : k > 1 - a ? 1 - (0.5 * v * (1 - k) ** 2) / a : v * (k - a / 2); }, s = (u) => L * (u < wait + T + hold ? slow((u - wait) / T) : 1 - slow((u - wait - T - hold) / back)), sea = (u) => smooth((u - wait) / 2) * smooth((wait + T - u) / 1.6);
+  const pose = (u) => { const o = ride(fr, s(u)), m = sea(u); return { p: add(o.p, UP, 0.12 * m * Math.sin(u * 2.1)), q: quatMul(quatAxis(0, 1, 0, o.yaw), quatMul(quatAxis(0, 0, 1, roll * m * Math.sin(((u - wait) / sway) * TAU)), quatAxis(1, 0, 0, pitch * m * Math.sin(((u - wait) / sway) * 4.1)))) }; };
+  const body = cued(K, name, tag, { T: wait + T + hold + back + 0.4, plate: true, roam: L + 8, gone: (u) => u > wait + T + hold, opts: { grip: 0.9, bounce: 0.03, ...opts }, pose, make }); return { name, fr, L, T, wait, hold, body, s, pose, there: (t) => body.lit !== null && t - body.lit > wait + T - 0.15 && t - body.lit < wait + T + hold - 0.4, home: (t) => body.lit === null || t - body.lit < wait * 0.5 };
+}
+
+// A mouth across the road: a row of teeth on a jaw hinged further in, that yawns open and snaps shut.
+export function maw(K, name, fr, s, { w = 8, high = 5.2, back = 7, gape = 0.6, h = 2.7, P = 4.8, on = 0.8, off = 0, mat = 'fang', opts = {}, make }) {
+  const yaw = yawOf(frameAt(fr, s).f), hinge = add(onPath(fr, s), add(UP, [-Math.sin(yaw), 0, -Math.cos(yaw)], back / high), high), down = (t) => { const u = mod(t + off, P); return u < 0.24 ? ease01(u / 0.24) : u < 0.24 + on ? 1 : 1 - ease01((u - 0.24 - on) / 0.8); };
+  K.moving(name, 'maw', { bounce: 0.1, kick: 3, ...opts, pose: (t) => ({ p: hinge, q: quatMul(quatAxis(0, 1, 0, yaw), quatAxis(1, 0, 0, -gape * (1 - down(t)))) }) }, (B) => { kerb(B, framesFrom([[-w / 2, -high + 0.12, back], [w / 2, -high + 0.12, back]]), 0, { h, t: 0.8, mat }); make?.(B); for (const o of B.parts) o.skip = true; });
+  return { name, s, w, h, P, off, high, back, gape, hinge, yaw, down, soon: (t) => { const u = P - mod(t + off, P); return u < 0.7 ? 1 - u / 0.7 : 0; }, clear: (t, d = 0.6) => { for (let k = 0; k <= d; k += 0.08) if (down(t + k) > 0.4) return false; return true; } };
 }

@@ -306,7 +306,7 @@ function advance(dt) {
   if (a > 1e-5) LEAN.value.set(tz / a, 0, -tx / a, a * (calm ? 0.35 : 0.72)); else LEAN.value.set(1, 0, 0, 0);
   BALL.value.copy(ballPos);
   view.frame({ dt, t, sim: game.world.t - ((1 - alpha) / 240) * game.world.rate, ballPos, pose, paused: mode === 'pause', hour });
-  for (const c of view.beacons) c.mat.uniforms.flash.value *= 1 - damp(2.5, dt);
+  for (const c of view.beacons) { c.mat.uniforms.flash.value *= 1 - damp(2.5, dt); if (c.parts) { const near = Math.hypot(c.p[0] - b.p[0], c.p[2] - b.p[2]) < 170; for (const m of c.parts) m.visible = near; } } // a flag too far off to make out is not worth drawing
 
   const speed = Math.hypot(...b.v), rolling = b.air < 0.1 && (game.state === 'play');
   hero.update(dt, t, game, ballPos, b.q, inX);
