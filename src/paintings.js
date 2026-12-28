@@ -94,7 +94,7 @@ export function journeyMaterials(T) {
     bambooGreen: std({ color: '#6fb04a', roughness: 0.45 }), bambooNode: std({ color: '#d9d98a', roughness: 0.6 }), frond: std({ color: '#3f9a4e', roughness: 0.7, side: THREE.DoubleSide }), black: std({ color: '#20242c', roughness: 0.7 }), banner: std({ color: '#c4291a', roughness: 0.7, side: THREE.DoubleSide }),
     pale: std({ color: '#ffe9cf', roughness: 0.8 }), robe: std({ color: '#2b6fa8', roughness: 0.7 }), robe2: std({ color: '#b8402c', roughness: 0.7 }), fanLeaf: std({ color: '#58b368', roughness: 0.55, side: THREE.DoubleSide }), fire: new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 1.5, 0.3) }), star: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.3) }),
   };
-  // Bamboo, or a battlement, that comes between you and the ball is screened out, in a fine dither.
-  for (const m of [M.bambooGreen, M.bambooNode, M.frond, M.stone, M.banner, M.jar, M.jarLid]) m.onBeforeCompile = (s) => { lend(m, s); s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec2 g=mod(floor(gl_FragCoord.xy),4.); float d=mod(g.x*5.+g.y*7.+floor(g.x*.5)*3.,16.)/16.; if(d+.03>smoothstep(3.6,7.5,length(vViewPosition))) discard; }'); };
+  // Bamboo, or a battlement, that comes between you and the ball is let go see-through (dissolve() is in bend.js).
+  for (const m of [M.bambooGreen, M.bambooNode, M.frond, M.stone, M.banner, M.jar, M.jarLid]) m.onBeforeCompile = (s) => { lend(m, s); s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\ndissolve(1.-smoothstep(3.6,7.5,length(vViewPosition)));'); };
   return M;
 }

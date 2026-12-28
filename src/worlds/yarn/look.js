@@ -1,5 +1,6 @@
 // Fabric for the knitted Arctic. Every stitch is drawn twice: once in colour, once as a height, so that light catches the wool.
 import * as THREE from 'three';
+import { varnish } from '../../glass.js';
 import { canvas, tex, speckle, rnd } from '../../textures.js';
 import { lend } from '../../bend.js';
 
@@ -111,5 +112,6 @@ export function materials() {
     ink: std({ color: '#1b1c38', roughness: 0.25 }), lamp: lamp(2.4, 1.6, 0.7), cream: plain(Y.cream), red: plain(Y.red), teal: plain(Y.teal), deep: plain(Y.deep), mustard: plain(Y.mustard), pink: plain(Y.pink), leaf: plain(Y.leaf), pine: plain('#2f7f6b'), navy: plain(Y.navy), plum: plain(Y.plum), brown: plain(Y.brown), coal: plain(Y.coal), white: plain('#ffffff'), sky: plain(Y.sky), icy: plain(Y.ice), orange: plain('#ff8a3c'), fur: plain('#fdf7ea'),
     plush: fuzzy(std({ vertexColors: true, roughness: 0.95 })), shiny: std({ vertexColors: true, roughness: 0.22 }), mixed: std({ vertexColors: true, roughness: 0.4, metalness: 0.35 }),
   };
+  varnish(M, 'ice', { k: 0.85, soft: 0.7 }); varnish(M, 'button0 button1 button2 tape', { k: 0.6, soft: 0.6 });
   M.trays = T.tray.map((t, i) => wool(t, i % 2 ? N.felt : N.knit)); M.tray = M.trays[0]; M.tile = M.felt; return M;
 }

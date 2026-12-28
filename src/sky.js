@@ -347,12 +347,14 @@ export function buildSky(scene, tex, time, level) {
   }
   const puffs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.5), m0, curls.length), at = new THREE.Matrix4(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); puffs.frustumCulled = false; puffs.renderOrder = -1; scene.add(puffs);
   const warm = new THREE.Color('#ffffff'), cool = new THREE.Color(0.2, 0.28, 0.6), sunAt = sky.material.uniforms.sun.value;
+  const beam = { dir: new THREE.Vector3(), color: [1, 1, 1], k: 0, tight: 9 };
   return {
-    pines,
+    pines, beam,
     // Set the hour. The red sun sinks into the clouds, and then the moon climbs out of them.
     night(k) {
       NIGHT.value = k; const s = Math.min(1, k / 0.6), m = Math.max(0, (k - 0.5) / 0.5), e = m * m * (3 - 2 * m);
       sunAt.set(0, 0.17 - 0.42 * s, -1).normalize(); MOON_DIR.set(0.02, -0.2 + 0.315 * e, -1).normalize();
+      const day = k < 0.5; beam.dir.copy(day ? sunAt : MOON_DIR); beam.color = day ? [1, 0.6, 0.3] : [0.55, 0.72, 1.1]; beam.k = day ? 1 - k * 1.8 : 0.2 * e;
       HAZE_RAW.copy(DAY).lerp(ROSE, Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.45).lerp(DARK, k * k * (3 - 2 * k)); scene.fog.color.copy(HAZE_RAW).convertSRGBToLinear();
       m0.color.copy(warm).lerp(cool, k);
     },

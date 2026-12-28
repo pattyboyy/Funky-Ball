@@ -94,7 +94,7 @@ export function buildSky(scene, time, M, level) {
   })); snow.frustumCulled = false; snow.renderOrder = 4; scene.add(snow);
   const low = new THREE.Color(); let dusk = 0; const swing = (g, up, t, w) => { const { dir } = g.userData, R = 1000; g.visible = up > -0.35; g.position.set(dir.x * R, up * R, dir.z * R); g.lookAt(root.position); g.rotation.z += Math.sin(t * w) * 0.05; };
   return {
-    sun, root, sea, haze,
+    sun, root, sea, haze, beam: { dir: night.position, color: [0.7, 0.8, 1.1], k: 0.6 },
     hour(k) { const x = Math.min(2.999, Math.max(0, k * 3)), i = Math.floor(x), f = x - i; key.forEach((c, j) => c.copy(KEY[i][j]).lerp(KEY[i + 1][j], f)); dusk = k; const n = Math.min(1, Math.max(0, (k - 0.68) / 0.24)); dome.material.uniforms.night.value = n; const c = low.setRGB(key[2].x * 0.6 + key[1].x * 0.4, key[2].y * 0.6 + key[1].y * 0.4, key[2].z * 0.6 + key[1].z * 0.4, THREE.SRGBColorSpace); haze.color.copy(c); },
     update(t, camera) {
       const e = camera.position; root.position.set(e.x, depth, e.z); snow.material.uniforms.eye.value.copy(e); const s = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };

@@ -39,7 +39,7 @@ export function buildSky(level, root) {
 
   const zones = Object.values(level.zones), cols = zones.map((z) => { const [f, a, b, c, n] = LIGHT[z.id]; return { mid: (z.a + z.b) / 2, f: lin(f), a: V(...a), b: V(...b), c: V(...c), n, h: z.id === 'mouth' ? 1 : 0 }; }), sun = V(-0.17, 0.72, -0.67).normalize(), fog = new THREE.Color(); cols[0].mid = 0; cols.at(-1).mid = level.length - 25; AIR.sunW.value.copy(sun);
   return {
-    root: dome, sun, fog, dome,
+    root: dome, sun, fog, dome, beam: { dir: V(sun.x, 0.3, sun.z).normalize(), color: [1, 0.76, 0.48], k: 0.7 },
     at(m) { let i = 0; while (i < cols.length - 2 && m > cols[i + 1].mid) i++; const A = cols[i], B = cols[i + 1]; let k = clamp((clamp((m - A.mid) / (B.mid - A.mid), 0, 1) - 0.2) / 0.6, 0, 1); k = k * k * (3 - 2 * k); const mix = (key, to) => to.copy(A[key]).lerp(B[key], k); mix('f', AIR.fogC.value); mix('a', AIR.keyC.value); mix('b', AIR.skyC.value); mix('c', AIR.lowC.value); AIR.fogD.value.y = A.n + (B.n - A.n) * k; AIR.fire.value = A.h + (B.h - A.h) * k; fog.setRGB(...AIR.fogC.value.toArray()); },
     update() {}, dispose() { dome.geometry.dispose(); dome.material.dispose(); },
   };

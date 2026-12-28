@@ -15,6 +15,7 @@ import { buildLife } from '../life.js';
 import { buildBombs } from '../bombs.js';
 import { buildFeats } from '../feats.js';
 import { Fx, buildPetals } from '../fx.js';
+import { varnish } from '../glass.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const LANDS = { 'Thunder Drums': '雷', "The Dragon's Back": '龍', 'Bell Walk': '鐘', 'The Painted Scroll': '畫', "The Immortals' Chess": '弈', 'The Long Wall': '城', 'Lotus Steps': '蓮', 'The Bamboo Sea': '竹', 'The Flaming Mountain': '火', "The Iron Fan's Gale": '扇', 'The Star Dial': '星', 'The Silver River': '河', 'Moon Gate Leap': '月' };
@@ -28,7 +29,7 @@ const CLUNK = { chess: ['clack', ['#fff0cc', '#e6bb74', '#c4291a']], jar: ['jar'
 const PINKS = ['#ff8f78', '#ffc2a0', '#fff1dc', '#ff6f61'], GOLDS = ['#ffd35a', '#fff2b8', '#ffab2e'], PARTY = ['#ffd35a', '#e2452b', '#35b08d', '#2a72b5', '#ffb0a8', '#fff7e6'];
 
 function build({ renderer, scene, camera, time, level, game, sound, ui }) {
-  const T = { ...paintAll(), journey: paintJourney() }, M = makeMaterials(T);
+  const T = { ...paintAll(), journey: paintJourney() }, M = makeMaterials(T); varnish(M, 'tile tileRed plaza board lacquer', { k: 0.24, soft: 0.9 }); varnish(M, 'stars dial', { k: 0.7, soft: 0.5 }); varnish(M, 'scales parasol0 parasol1 parasol2 plank lotus moss', { k: 0.35, soft: 1.8 }); // lacquer, glazed tiles, dew
   // reflections come from the painted sky itself
   const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), dome = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), skyMaterial(time)); s.add(dome);
   const env = pm.fromScene(s, 0.02); scene.environment = env.texture; scene.environmentIntensity = 0.62; pm.dispose(); dome.geometry.dispose(); dome.material.dispose();
@@ -98,7 +99,7 @@ function build({ renderer, scene, camera, time, level, game, sound, ui }) {
   }
 
   return {
-    root: stage.root, beacons: stage.beacons, hero, fx, sun, sunDir: SUN, hour: setHour, hourAt, handle, stage, life, feats, M,
+    root: stage.root, beacons: stage.beacons, hero, fx, sun, sunDir: SUN, beam: sky.beam, hour: setHour, hourAt, handle, stage, life, feats, M,
     palette: { loot: PINKS, gold: GOLDS, party: PARTY, boost: GOLDS, flag: ['#ffe08a', '#7dffc9'] }, dust: (ball) => DUST[feel(ball)], feel,
     get storm() { return feats; },
     clear() { life.sleep(); feats.clear(); hinted = false; },

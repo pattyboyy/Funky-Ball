@@ -113,7 +113,7 @@ export function buildSky(scene, time, M, level, beat) {
   const key = KEY[0].map((c) => c.clone()), dome = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), skyMaterial(time, key, beat)), root = new THREE.Group(), depth = Math.min(...level.line.map((q) => q.p[1])) - 34, haze = new THREE.Fog('#ffffff', 90, 1500), hz = { value: V(0, 0, 0) }, moonlight = { value: 1 }; dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome, root); scene.fog = haze;
   const ground = new THREE.Mesh(new THREE.RingGeometry(1, 1500, 72, 1).rotateX(-Math.PI / 2), streets(time, key, beat)); ground.frustumCulled = false; ground.renderOrder = -9; root.add(ground); steady(root);
   return {
-    sun: V(0.42, 0.72, -0.34).normalize(), root, haze, U: { time, beat, haze: hz, moonlight },
+    sun: V(0.42, 0.72, -0.34).normalize(), beam: { dir: MOON, color: [1, 0.66, 0.42], k: 0.75 }, root, haze, U: { time, beat, haze: hz, moonlight },
     hour(k) { const x = Math.min(2.999, Math.max(0, k * 3)), i = Math.floor(x), f = x - i; key.forEach((c, j) => c.copy(KEY[i][j]).lerp(KEY[i + 1][j], f)); dome.material.uniforms.night.value = Math.min(1, k * 2.2); hz.value.copy(key[2]).lerp(key[1], 0.45).multiplyScalar(0.72); haze.color.setRGB(hz.value.x, hz.value.y, hz.value.z, THREE.SRGBColorSpace); moonlight.value = 1.12 - 0.16 * k; },
     update(t, camera) { const e = camera.position; root.position.set(e.x, depth, e.z); }, dispose() { scene.fog = null; },
   };

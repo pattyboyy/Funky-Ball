@@ -16,7 +16,7 @@ const val = (value) => ({ value });
 
 export function buildLens(renderer) {
   const HALF = THREE.HalfFloatType, target = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: HALF, depthBuffer: false, ...o });
-  const raw = target({ depthBuffer: true, samples: 4 }), whole = target(), small = [target({ format: THREE.RGFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), target({ format: THREE.RGFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })], kept = target({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), graded = target({ type: THREE.UnsignedByteType });
+  const raw = target({ depthBuffer: true, samples: 4 }), whole = target(), small = [target({ format: THREE.RGFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), target({ format: THREE.RGFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })], kept = target({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), graded = target({ type: THREE.UnsignedByteType }), rays = [target(), target()];
   raw.depthTexture = new THREE.DepthTexture(4, 4);
   const depth = { tDepth: val(raw.depthTexture), lens: val(new THREE.Vector2()), field: val(new THREE.Vector2(1, 1)) }, px = val(new THREE.Vector2()), halfPx = val(new THREE.Vector2()), quad = new FullScreenQuad();
 
@@ -32,8 +32,14 @@ export function buildLens(renderer) {
   const way = val(new THREE.Vector2()), tShut = val(null), smooth = screen({ tShut, way }, `uniform sampler2D tShut; uniform vec2 way;
     void main(){ vec2 c=texture2D(tShut,u).rg; float s=c.r, w=1.; for(int i=1;i<4;i++) for(int k=-1;k<2;k+=2){ vec2 q=texture2D(tShut,u+way*float(i*k)).rg; float f=max(0.,1.-abs(q.g-c.g)/(.05*c.g+.03)); s+=q.r*f; w+=f; } gl_FragColor=vec4(s/w,c.g,0.,1.); }`);
 
+  // Shafts of light: what is bright round the sun is drawn out away from it, so whatever stands in front leaves a streak of shade.
+  const sunU = val(new THREE.Vector3(0.5, 0.5, 1)), tRays = val(null), beamC = val(new THREE.Vector3()), tight = val(5), beamOf = new THREE.Vector4();
+  const open = screen({ ...depth, tRaw: val(raw.texture), sunU, tight }, `uniform sampler2D tRaw; uniform vec3 sunU; uniform float tight; ${DEPTH}
+    void main(){ vec2 d=(u-sunU.xy)*vec2(sunU.z,1.); float sky=smoothstep(.0055,.002,closer(u)); vec3 c=min(texture2D(tRaw,u).rgb,vec3(1.6)); gl_FragColor=vec4(c*sky*exp(-dot(d,d)*tight),1.); }`);
+  const pull = val(0.85), draw = screen({ tRays, sunU, pull }, `uniform sampler2D tRays; uniform vec3 sunU; uniform float pull; void main(){ vec2 s=(sunU.xy-u)*pull/12.; float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); vec3 c=vec3(0.); for(int i=0;i<12;i++) c+=texture2D(tRays,u+s*(float(i)+j)).rgb; gl_FragColor=vec4(c/12.,1.); }`);
+
   const tRaw = val(raw.texture), storm = val(0), flash = val(0), shadeBy = val(new THREE.Vector4(0, 0, 0, 1)), nib = val(new THREE.Vector2()), ink = val(new THREE.Vector4()), reach = val(new THREE.Vector2(30, 150)), fine = val(0.01);
-  const join = screen({ ...depth, tRaw, tShut: val(small[0].texture), halfPx, storm, flash, shadeBy, nib, ink, reach, fine }, `uniform sampler2D tRaw, tShut; uniform vec2 halfPx; uniform vec4 shadeBy; uniform float storm, flash;\n${DEPTH}\n#ifdef INK\n${PEN}\n#endif
+  const join = screen({ ...depth, tRaw, tShut: val(small[0].texture), halfPx, storm, flash, shadeBy, nib, ink, reach, fine, tBeams: val(rays[0].texture), beamC }, `uniform sampler2D tRaw, tShut, tBeams; uniform vec3 beamC; uniform vec2 halfPx; uniform vec4 shadeBy; uniform float storm, flash;\n${DEPTH}\n#ifdef INK\n${PEN}\n#endif
     void main(){ vec3 c=texture2D(tRaw,u).rgb;
       #ifdef SHADE
       { float z=1./closer(u); if(z<150.){ float s=0., w=1e-4; for(int i=0;i<4;i++){ vec2 q=texture2D(tShut,u+(vec2(i&1,i>>1)-.5)*halfPx).rg; float f=max(.0005,1.-abs(q.g-z)/(.04*z+.02)); s+=q.r*f; w+=f; }
@@ -45,6 +51,9 @@ export function buildLens(renderer) {
       #endif
       #ifdef INK
       c=drawn(c,u);
+      #endif
+      #ifdef BEAMS
+      { vec3 b=texture2D(tBeams,u).rgb*beamC; c+=b*(1.-.65*min(c,vec3(1.))); } // most on what is dark, so that nothing bleaches
       #endif
       float m=max(c.r,max(c.g,c.b)), k=storm*(1.-smoothstep(2.,3.,m)); // the storm darkens the painting to indigo, but leaves alone anything that shines, such as the lightning
       c=mix(c,c*vec3(.2,.25,.52)+vec3(.0,.004,.014),k); c*=1.+flash*vec3(1.5,1.3,.8)*(1.-smoothstep(1.5,3.,m)); gl_FragColor=vec4(c,1.); }`);
@@ -81,7 +90,7 @@ export function buildLens(renderer) {
     get rich() { return rich_; }, set rich(on) { rich_ = on; lens.use(look); }, // the first thing to go on a slow machine: soft shade and what the glass shows
     size(w, h) {
       W = Math.max(1, Math.round(w)); H = Math.max(1, Math.round(h)); const w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2);
-      for (const t of [raw, whole, graded]) t.setSize(W, H); for (const t of [...small, kept]) t.setSize(w2, h2); bloom.setSize(W, H); px.value.set(1 / W, 1 / H); halfPx.value.set(1 / w2, 1 / h2); BEFORE.value = null;
+      for (const t of [raw, whole, graded]) t.setSize(W, H); for (const t of [...small, kept]) t.setSize(w2, h2); for (const t of rays) t.setSize(Math.ceil(W / 4), Math.ceil(H / 4)); bloom.setSize(W, H); px.value.set(1 / W, 1 / H); halfPx.value.set(1 / w2, 1 / h2); BEFORE.value = null;
     },
     // How a world wants its picture. shade: { k: how dark, tint: the colour (linear) that shade goes towards, reach: how far it spreads, in metres }; lines: { k, ink, reach } or none; grade: { lift, gain, rich, punch, edge }
     bare(on) { define(join, 'BARE', on); }, // for checks: the shade by itself
@@ -92,11 +101,14 @@ export function buildLens(renderer) {
       if (n) { ink.value.set(...(n.ink ?? [0.02, 0.012, 0.035]), n.k ?? 1); reach.value.set(...(n.reach ?? [30, 150])); }
       define(join, 'INK', n); define(finish, 'INK', n); define(join, 'SHADE', rich_ && shadeBy.value.w > 0); if (!rich_) BEFORE.value = null;
     },
-    render(scene, camera) {
+    // beam: { dir: where the sun stands, or at: where in the world the light comes in, color: [r, g, b], k: how strong, tight: how close to the sun the sky counts (more where all of it is bright) }, or nothing.
+    render(scene, camera, beam) {
       const { near, far } = camera, ty = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom, thick = Math.max(1, H / 860); // lines are as thick on a big screen as on a small one
       depth.lens.value.set(1 / near, (far - near) / (far * near)); depth.field.value.set(ty * camera.aspect, ty); nib.value.set(thick / W, thick / H); fine.value = (2 * ty * thick) / H;
       renderer.setRenderTarget(raw); renderer.render(scene, camera);
       if (join.defines.SHADE) { put(shut, small[0]); tShut.value = small[0].texture; way.value.set(halfPx.value.x, 0); put(smooth, small[1]); tShut.value = small[1].texture; way.value.set(0, halfPx.value.y); put(smooth, small[0]); }
+      let much = 0; if (beam && rich_ && beam.k > 0.01) { const o = beam.at ?? beam.dir; beamOf.set(o.x, o.y, o.z, beam.at ? 1 : 0).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix); if (beamOf.w > 0.05) { const x = beamOf.x / beamOf.w, y = beamOf.y / beamOf.w, out = Math.max(Math.abs(x), Math.abs(y)); sunU.value.set(x / 2 + 0.5, y / 2 + 0.5, camera.aspect); much = beam.k * Math.min(1, Math.max(0, (1.7 - out) / 0.6)); } }
+      define(join, 'BEAMS', much > 0.01); if (much > 0.01) { beamC.value.set(...beam.color).multiplyScalar(much); tight.value = beam.tight ?? 5; put(open, rays[0]); tRays.value = rays[0].texture; pull.value = 0.85; put(draw, rays[1]); tRays.value = rays[1].texture; pull.value = 0.09; put(draw, rays[0]); }
       put(join, whole); if (rich_) { put(keep, kept); BEFORE.value = kept.texture; }
       bloom.render(renderer, null, whole); put(grade, graded); put(finish, null);
     },

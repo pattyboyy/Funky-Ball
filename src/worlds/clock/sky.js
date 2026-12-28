@@ -70,9 +70,10 @@ export function buildSky(level, root, M) {
       gl_FragColor=vec4(still(c),1.);\n#include <colorspace_fragment>\n}` })); dome.frustumCulled = false; dome.renderOrder = -10; dome.name = 'sky'; root.add(dome);
 
   const zones = Object.values(level.zones), cols = zones.map((z) => { const [f, a, b, c, n] = LIGHT[z.id]; return { mid: (z.a + z.b) / 2, f: lin(f), a: V(...a), b: V(...b), c: V(...c), n: [n], w: V(...(z.a >= level.zones.roof.a ? MOON : LAMP)) }; }), sun = V(0, 1, 0), fog = new THREE.Color(), is = (id) => cols[zones.indexOf(level.zones[id])]; cols[0].mid = 0; is('strike').mid = level.zones.strike.a + 24; is('roof').mid = level.zones.roof.a + 16; cols.at(-1).mid = level.length - 40; let out = 0;
+  const door = V(-58, 46, CASE[1][2]), moonlit = V(HALL[0][0], 98, 158), beam = { at: door, color: [1, 0.7, 0.4], k: 0.7 }; // the lamp behind the glass door; and the moon at the end of the hall
   return {
-    root: dome, sun, fog, dome,
+    root: dome, sun, fog, dome, beam,
     at(m) { let i = 0; while (i < cols.length - 2 && m > cols[i + 1].mid) i++; const A = cols[i], B = cols[i + 1]; let k = clamp((clamp((m - A.mid) / (B.mid - A.mid), 0, 1) - 0.2) / 0.6, 0, 1); k = k * k * (3 - 2 * k); const mix = (key, to) => to.copy(A[key]).lerp(B[key], k); mix('f', AIR.fogC.value); mix('a', AIR.keyC.value); mix('b', AIR.skyC.value); mix('c', AIR.lowC.value); AIR.fogD.value.y = A.n[0] + (B.n[0] - A.n[0]) * k; fog.setRGB(...AIR.fogC.value.toArray()); mix('w', sun).normalize(); AIR.sunW.value.copy(sun); },
-    update(t, dt, ball, sim) { const to = inside(ball, 0) ? 0 : 1; out += (to - out) * (dt > 0.5 ? 1 : 1 - Math.exp(-dt * 5)); AIR.outW.value = out < 0.002 ? 0 : out > 0.998 ? 1 : out; dome.material.uniforms.swingA.value = 0.9 * Math.sin(sim * Math.PI * 0.5); }, dispose() { dome.geometry.dispose(); dome.material.dispose(); }, bright,
+    update(t, dt, ball, sim) { const to = inside(ball, 0) ? 0 : 1; out += (to - out) * (dt > 0.5 ? 1 : 1 - Math.exp(-dt * 5)); AIR.outW.value = out < 0.002 ? 0 : out > 0.998 ? 1 : out; beam.at = out > 0.5 ? moonlit : door; beam.color = out > 0.5 ? [0.6, 0.78, 1.15] : [1, 0.7, 0.4]; beam.k = 0.7 * Math.abs(2 * out - 1); dome.material.uniforms.swingA.value = 0.9 * Math.sin(sim * Math.PI * 0.5); }, dispose() { dome.geometry.dispose(); dome.material.dispose(); }, bright,
   };
 }

@@ -2,6 +2,7 @@
 // and thin enough for the sun to come through from behind. Things that pop up do so here too: they lie flat on the ground until the ball is near.
 import * as THREE from 'three';
 import { lend, BALL } from '../../bend.js';
+import { varnish } from '../../glass.js';
 import { paint } from './paint.js';
 
 const v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
@@ -50,5 +51,6 @@ export function materials() {
     // scenery
     fold: folded(), popup: folded({ rise: 1 }), hang: folded({ sway: 0.05, own: 0.12 }), glow: folded({ own: 0.85, thin: 0 }), foil: folded({ foil: 0.85 }), card: folded({ creased: 0, thin: 0 }), ground: folded({ printed: 1, thin: 0, tile: 0.09 }, { side: THREE.FrontSide }), tiger: of(T.tiger, { own: 0.16, thin: 0.9 }, two), cardboard: of(T.cardboard, {}, two), steps: of(T.steps, { rise: 1 }, two), pond: of(scaled(T.river, 1), { flow: 0.05, rough: 0.6 }), target: leaf(new THREE.MeshLambertMaterial({ map: T.target, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }), {}), postmark: leaf(new THREE.MeshLambertMaterial({ map: T.postmark, transparent: true, depthWrite: false, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }), {}), thread: bright(0.5, 0.42, 0.4),
   };
+  varnish(M, 'river pond', { k: 0.6, soft: 1 }); varnish(M, 'gold1', { k: 0.6, soft: 1.4, metal: 0.8 }); varnish(M, 'airmail punch', { k: 0.22, soft: 3 });
   M.border = M.hem; M.under = M.cut; return M;
 }

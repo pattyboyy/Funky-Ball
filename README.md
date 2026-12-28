@@ -34,8 +34,8 @@ A Monkey Ball style game: tilt the stage, roll the hero, pick things up on the w
 | `src/core.js` | Rules shared by all worlds, scoring, flags, and the bot that drives the demo and the tests |
 | `src/shapes.js`, `src/course.js`, `src/pieces.js` | Building blocks: paths and slabs, the land-by-land course builder, and the growing box of moving pieces |
 | `src/flows.js` | Moving water: currents, bubbles that carry, slow sinking, swells |
-| `src/kit.js`, `src/bend.js` | Drawing the course, flags and chevrons; tilting the world around the ball |
-| `src/lens.js` | From the drawn scene to the finished picture: soft shade in corners, glow, each world's own colours (`look.shade`, `look.grade`), the blur of speed |
+| `src/kit.js`, `src/bend.js` | Drawing the course, flags and chevrons; tilting the world around the ball, and letting whatever hides him go see-through |
+| `src/lens.js` | From the drawn scene to the finished picture: soft shade in corners, glow, each world's own colours (`look.shade`, `look.grade`), shafts of light from its sun or moon (`beam` in the world's sky), the blur of speed |
 | `src/glass.js` | What shows its surroundings: the glass ball, and polished or wet floors (`varnish` in a world's materials) |
 | `src/pen.js` | The ink line round everything, for worlds that are drawn like a cartoon (`look.lines` in the pack) |
 | `src/actors.js` | The glass ball, the ghost and landing mark (and the monkey and his peaches) |

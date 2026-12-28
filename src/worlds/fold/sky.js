@@ -50,14 +50,15 @@ export function buildSky(level, root, M, ground) {
       c=mix(c,fogC,smoothstep(.045,-.012,y)); gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}` })); dome.frustumCulled = false; dome.renderOrder = -10; dome.name = 'sky'; all.add(dome);
 
   const zones = Object.values(level.zones), cols = zones.map((z) => { const [f, a, b, c, r, d, up, hang, az, dark] = LIGHT[z.id]; return { mid: (z.a + z.b) / 2, f: lin(f), a: V(...a), b: V(...b), c: V(...c), r: r.map(lin), n: [d, up, hang, (az * Math.PI) / 180, dark] }; }), sun = V(0, 1, 0), fog = new THREE.Color();
+  const beam = { dir: disc.value, color: [1, 0.86, 0.62], k: 0.5, tight: 14 };
   // The day goes by steadily, but the lands with a mood of their own keep it for the middle half.
   cols[0].mid = 0; cols.at(-1).mid = level.length - 60; const last = zones.at(-1);
   return {
-    root: all, sun, fog, dome,
+    root: all, sun, fog, dome, beam,
     at(m) {
       let i = 0; while (i < cols.length - 2 && m > cols[i + 1].mid) i++; const A = cols[i], B = cols[i + 1]; let k = clamp((m - A.mid) / (B.mid - A.mid), 0, 1); k = i === cols.length - 2 ? clamp((m - last.a + 14) / 60, 0, 1) : clamp((k - 0.18) / 0.64, 0, 1); k = k * k * (3 - 2 * k); const mix = (key, to) => to.copy(A[key]).lerp(B[key], k), num = A.n.map((v, j) => v + (B.n[j] - v) * k), [d, up, hang, az, dark] = num;
       mix('f', AIR.fogC.value); mix('a', AIR.keyC.value); mix('b', AIR.skyC.value); mix('c', AIR.lowC.value); AIR.fogD.value.y = d; AIR.dark.value = dark; ramp.forEach((u, j) => u.value.copy(A.r[j]).lerp(B.r[j], k)); fog.setRGB(...AIR.fogC.value.toArray());
-      const e = (up * Math.PI) / 180, h = (hang * Math.PI) / 180; sun.set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)); disc.value.set(Math.sin(az) * Math.cos(h), Math.sin(h), Math.cos(az) * Math.cos(h)); AIR.sunW.value.copy(sun);
+      const e = (up * Math.PI) / 180, h = (hang * Math.PI) / 180; sun.set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)); disc.value.set(Math.sin(az) * Math.cos(h), Math.sin(h), Math.cos(az) * Math.cos(h)); AIR.sunW.value.copy(sun); beam.k = 0.5 - 0.15 * dark;
     },
     update() {}, dispose() {}, bright,
   };

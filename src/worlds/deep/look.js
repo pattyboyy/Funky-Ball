@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { canvas, tex, rnd } from '../../textures.js';
 import { lend } from '../../bend.js';
+import { varnish } from '../../glass.js';
 
 export const INK = '#143038', TAU = Math.PI * 2, TRAIL = 12;
 // What the water is like where the camera is. The sky fills these in; every material reads them.
@@ -16,8 +17,8 @@ export const CAUSTIC = 'float caustic(vec2 u, float t){ vec2 p=mod(u*1.05,6.2831
 
 // Puts a standard material under water. `own`: how much of its own colour it gives off. `rim`: an inked outline on round things, which glows in the dark.
 // `shine`: what it gives off in the dark. `floor`: the light plays on it, and it remembers in sparks where the ball has been. `sway`: bends with the swell, more towards uv.y = 1.
-export function sea(m, { own = 0.16, rim = 0, floor = 0, sway = 0, glow = [0.1, 0.62, 0.8], hatch = 0.55, flap = 0, shine = 0, fade = 0 } = {}) {
-  const v3 = (c) => `vec3(${c.map((x) => x.toFixed(3)).join(',')})`, key = `sea${own}|${rim}|${floor}|${sway}|${glow}|${hatch}|${flap}|${shine}|${fade}`;
+export function sea(m, { own = 0.16, rim = 0, floor = 0, sway = 0, glow = [0.1, 0.62, 0.8], hatch = 0.55, flap = 0, shine = 0, fade = 0, sand = 0 } = {}) {
+  const v3 = (c) => `vec3(${c.map((x) => x.toFixed(3)).join(',')})`, key = `sea${own}|${rim}|${floor}|${sway}|${glow}|${hatch}|${flap}|${shine}|${fade}|${sand}`;
   m.onBeforeCompile = function (s) {
     lend(this, s); Object.assign(s.uniforms, WATER);
     s.vertexShader = `varying vec3 vSea; uniform float seaTime, swayBy;\n` + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\nvSea=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz;`);
@@ -26,9 +27,11 @@ export function sea(m, { own = 0.16, rim = 0, floor = 0, sway = 0, glow = [0.1, 
       o=instanceMatrix[3].xyz;
       #endif
       ${sway ? `transformed.x+=${sway.toFixed(2)}*h*h*(swayBy*1.1+.35*sin(seaTime*1.1+position.y*.55+o.x*.4+o.z*.7)); transformed.z+=${(sway * 0.5).toFixed(2)}*h*h*sin(seaTime*.9+position.y*.7+o.x*.5);` : ''} ${flap ? `transformed.y+=${flap.toFixed(2)}*h*sin(seaTime*2.6+o.x+o.z+h*2.);` : ''} }`);
-    s.fragmentShader = `varying vec3 vSea; uniform float seaTime, caust, night, wet; uniform vec4 trail[${TRAIL}];\n${FOG}${floor ? CAUSTIC : ''}` + s.fragmentShader
+    s.fragmentShader = `varying vec3 vSea; uniform float seaTime, caust, night, wet; uniform vec4 trail[${TRAIL}];\n${FOG}${floor ? CAUSTIC : ''}${sand ? HASH : ''}` + s.fragmentShader
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(${own.toFixed(3)}*(1.-.72*night)+${shine.toFixed(3)}*night);`)
       .replace('#include <opaque_fragment>', `{ vec3 base=max(diffuseColor.rgb,vec3(.02)); float shade=dot(outgoingLight,vec3(.333))/dot(base,vec3(.333)); vec3 to=vSea-cameraPosition; float far=length(to);
+        ${sand ? `{ vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz); float flat_=smoothstep(.5,.85,wn.y); vec2 p=vSea.xz; float w1=8.*n2(p*.10)+3.*n2(p*.31+7.), a=dot(p,vec2(.80,.60))*5.2+w1, b=dot(p,vec2(.55,.84))*1.3+w1*.5, fa=1.-smoothstep(.6,2.4,fwidth(a)), fb=1.-smoothstep(.6,2.4,fwidth(b)); float sl=cos(a)+.4*cos(2.*a+.7); outgoingLight*=1.+flat_*${sand.toFixed(2)}*(.24*sl*fa+.16*cos(b)*fb);
+          vec2 q=p*38., id=floor(q); float r=h2(id), fw=max(fwidth(q.x),fwidth(q.y)); outgoingLight+=vec3(1.,.96,.8)*step(.955,r)*smoothstep(.5,.2,length(q-id-.5))*pow(.5+.5*sin(r*4000.+dot(to/far,vec3(31.,17.,23.))*3.),16.)*(1.-smoothstep(.35,1.1,fw))*flat_*1.6*(1.-.8*night); }` : ''}
         ${floor ? `float up=normalize( ( vec4( normal, 0. ) * viewMatrix ).xyz ).y; if(caust>.01&&up>.3){ float k=caustic(vSea.xz*.42+vSea.y*.12,seaTime*.55)*exp(-far*.022); outgoingLight+=base*vec3(1.,1.08,.95)*k*caust*${floor.toFixed(2)}*up; }` : ''}
         ${hatch ? `{ float q=(vSea.x*.8+vSea.z*.62+vSea.y*1.25)*4.2, w=fwidth(q); float line=abs(fract(q)-.5)*2., dark=1.-smoothstep(.16,.62,shade); float ink=smoothstep(.62-.5*dark-w,.62-.5*dark+w,1.-line)*dark*(1.-smoothstep(.16,.5,w)); outgoingLight*=1.-ink*${hatch.toFixed(2)}*(1.-night); outgoingLight+=${v3(glow)}*ink*.05*night; }` : ''}
         ${rim ? `{ float nv=abs(dot(normalize(normal),normalize(vViewPosition))); float r=1.-smoothstep(.12,.42,nv); outgoingLight=mix(outgoingLight,outgoingLight*.2,r*${rim.toFixed(2)}*(1.-night)); outgoingLight+=${v3(glow)}*r*${rim.toFixed(2)}*night*.85; }` : ''}
@@ -90,7 +93,7 @@ export const bright = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THRE
 export function materials() {
   const T = paint(), std = (color, o = {}, p = {}) => sea(new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...p }), o), of = (map, o = {}, p = {}) => sea(new THREE.MeshStandardMaterial({ map, roughness: 0.85, ...p }), o), F = { floor: 0.9 }, R = { rim: 0.8 };
   const M = {
-    T, sand: of(T.sand, { ...F, own: 0.1 }, { color: '#fff4e2' }), rock: of(T.rock, { hatch: 0.8 }), slate: of(T.slate, F), ooze: of(T.ooze, { ...F, own: 0.3 }), plank: of(T.plank, F), slip: of(T.slip, F), deck: of(T.deck, F), timber: of(T.timber, { hatch: 0.7 }), rope: of(T.rope), boat: of(T.boat, R), raft: of(T.raft, F),
+    T, sand: of(T.sand, { ...F, own: 0.1, floor: 1.25, sand: 1 }, { color: '#fff4e2' }), rock: of(T.rock, { hatch: 0.8 }), slate: of(T.slate, F), ooze: of(T.ooze, { ...F, own: 0.3 }), plank: of(T.plank, F), slip: of(T.slip, F), deck: of(T.deck, F), timber: of(T.timber, { hatch: 0.7 }), rope: of(T.rope), boat: of(T.boat, R), raft: of(T.raft, F),
     coral: of(T.coral, { own: 0.24, floor: 0.4, shine: 0.34 }), brain: of(T.brain, { own: 0.16, floor: 0.5 }), clam: of(T.clam, { rim: 0.6, own: 0.2 }, { side: THREE.DoubleSide, roughness: 0.6 }), shell: of(T.shell, { own: 0.2, floor: 0.4, shine: 0.3 }), nacre: of(T.nacre, { own: 0.16, floor: 0.7, glow: [0.7, 0.45, 0.9] }, { roughness: 0.28, color: '#d8ccd2' }), gravel: of(T.gravel, { ...F, own: 0.42 }, { roughness: 0.5 }), court: of(T.court, { ...F, own: 0.4 }),
     tongue: of(T.tongue, { own: 0.24, floor: 0.2 }, { roughness: 0.35 }), flesh: of(T.flesh, { own: 0.26, floor: 0.2 }, { roughness: 0.35 }), gullet: of(T.flesh, { own: 0.3 }, { roughness: 0.35, side: THREE.DoubleSide, color: '#e8a0a0' }), gum: std('#c65a70', { own: 0.24 }, { roughness: 0.4 }), hide: of(T.hide, { ...F, rim: 0.3 }, { roughness: 0.45 }), bone: of(T.bone, { own: 0.36, floor: 0.5, shine: 0.3, glow: [0.5, 0.7, 0.8] }), iron: of(T.iron, { rim: 0.5 }, { roughness: 0.5, metalness: 0.3 }),
     gold: of(T.bone, { own: 0.24, floor: 0.4, shine: 0.14, glow: [0.5, 0.7, 0.8] }, { color: '#f4e4c4' }), leaf: std('#d9a648', { own: 0.3 }, { roughness: 0.35, metalness: 0.4 }), brass: std('#dfab4a', { own: 0.26, rim: 0.5 }, { roughness: 0.28, metalness: 0.55 }), glass: new THREE.MeshStandardMaterial({ color: '#cdf5ee', roughness: 0.06, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }),
@@ -99,5 +102,6 @@ export function materials() {
     beast: sea(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), { own: 0.24, rim: 0.85 }), wet: sea(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }), { own: 0.26, rim: 0.8 }), dull: sea(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { own: 0.2, rim: 0.4 }), red: std('#d8503c', { own: 0.24, rim: 0.4 }), cream: std('#f2e4c4', { own: 0.24, rim: 0.3 }), teal: std('#2f9a9a', { own: 0.24, rim: 0.3 }), plum: std('#7b4a86', { own: 0.24, rim: 0.4 }), ink: std('#1a3640', { own: 0.2 }), orange: std('#ef8a3a', { own: 0.26, rim: 0.4 }), pink: std('#f09aa4', { own: 0.26, rim: 0.4 }), sponge: std('#e8bc4c', { own: 0.24, rim: 0.4 }), tar: std('#2f3f46', { own: 0.12, rim: 0.2 }), cloth: std('#cfc3a2', { own: 0.18 }, { side: THREE.DoubleSide }),
     lamp: bright(2.6, 1.7, 0.7), cool: bright(0.4, 2.2, 2.4), pale: bright(1.7, 2.1, 1.9), violet: bright(1.4, 0.6, 2.6), ember: bright(2.8, 0.7, 0.16), dark: bright(0.004, 0.006, 0.012),
   };
+  varnish(M, 'nacre', { k: 0.7, soft: 0.6 }); varnish(M, 'tongue flesh gum', { k: 0.5, soft: 1.4 }); varnish(M, 'hide slate gravel ooze', { k: 0.45, soft: 1.2 });
   M.gilt = M.gold; M.tile = M.sand; M.under = M.rock; M.lacquer = M.timber; M.border = M.shell; return M;
 }

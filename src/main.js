@@ -1,6 +1,6 @@
 // The machine every world runs in: camera, input, screens, main loop. The worlds themselves are in src/worlds/.
 import * as THREE from 'three';
-import { BALL, CLEAR, LEAN } from './bend.js';
+import { BALL, CLEAR, LEAN, finely } from './bend.js';
 import { Bot, PEACH, GOLD, PER_SECOND, FALL_COST, FEAT, AGAIN_COST } from './core.js';
 import { buildMap } from './map.js';
 import { earned, sealRow } from './seals.js';
@@ -30,7 +30,7 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
 // The world in play. `pack` is what src/worlds/ gives us, `view` everything it has built to look at.
 let pack = null, view = null, scene = null, level = null, game = null, demo = null, entering = null, touch = null, ribbon = null;
 
-const lens = buildLens(renderer), draw = () => lens.render(scene, camera);
+const lens = buildLens(renderer), draw = () => lens.render(scene, camera, view?.beam ?? view?.sky?.beam);
 
 let quality = 1;
 function resize() {
@@ -121,7 +121,7 @@ async function enter(id) {
   level = pack.level(); game = new pack.Game(level); demo = new Bot(level); level.pack = pack;
   lens.use(pack.look);
   view = pack.build({ renderer, scene, camera, time, level, game, sound, ui });
-  touch = buildTouch(pack.look.shade?.tint); ribbon = buildRibbon(pack.look.ribbon ?? view.palette.boost); scene.add(touch.mesh, ribbon.mesh);
+  touch = buildTouch(pack.look.shade?.tint); ribbon = buildRibbon(pack.look.ribbon ?? view.palette.boost); scene.add(touch.mesh, ribbon.mesh); finely(scene);
   sound.tune(pack.tune); course = courseId(level); map = buildMap(level, $('map').firstElementChild, pack.map?.(level));
   best = +store.get('best') || 0; rival = Tape.load(store.get('ghost'), course); seals = new Set((store.get('seals') ?? '').split(',').filter((s) => pack.seals.some((q) => q.id === s)));
   reached = rival ? level.checkpoints.length - 1 : Math.min(level.checkpoints.length - 1, parseInt(store.get('flag') ?? -1, 10));

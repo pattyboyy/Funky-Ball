@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { canvas, tex, rnd } from '../../textures.js';
 import { lend, BALL } from '../../bend.js';
+import { varnish } from '../../glass.js';
 
 export const INK = '#3a2f3a', TAU = Math.PI * 2;
 // The state of the sheet: the colour of the paper just now, what the shadows are glazed with, the ink, how dark it is (0 to 1), how wet, and how far the colour has got.
-export const PAGE = { pageTime: { value: 0 }, paper: { value: new THREE.Vector3(0.93, 0.89, 0.8) }, pool: { value: new THREE.Vector3(0.44, 0.42, 0.72) }, inkC: { value: new THREE.Vector3(0.05, 0.035, 0.06) }, dusk: { value: 0 }, damp: { value: 0 }, reach: { value: new THREE.Vector2(44, 96) }, ballAt: BALL, grain: { value: null }, breeze: { value: 1 } };
+export const PAGE = { pageTime: { value: 0 }, paper: { value: new THREE.Vector3(0.93, 0.89, 0.8) }, pool: { value: new THREE.Vector3(0.44, 0.42, 0.72) }, inkC: { value: new THREE.Vector3(0.05, 0.035, 0.06) }, dusk: { value: 0 }, damp: { value: 0 }, reach: { value: new THREE.Vector2(52, 112) }, ballAt: BALL, grain: { value: null }, breeze: { value: 1 } };
 export const HASH = 'float h1(float n){ return fract(sin(n*91.345)*47453.5453); } float h2(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y); }\n';
 export const SHEET = 'uniform vec3 paper, pool, inkC, ballAt; uniform vec2 reach; uniform float dusk, damp, pageTime; uniform sampler2D grain;\n';
 
@@ -39,9 +40,9 @@ attribute vec4 own;
         ${ink ? `{ float r=1.-smoothstep(.06,.5,nv); col*=1.-.42*r*${ink.toFixed(2)}; col=mix(col,inkC,(1.-smoothstep(.1,.26,nv))*${(ink * 0.85).toFixed(2)}); }` : ''}
         ${soft ? `col+=${v3(glow)}*${soft.toFixed(3)}*dusk;` : ''}
         float near=1.-smoothstep(reach.x,reach.y,off+(g1.b-.5)*34.+(g1.g-.5)*10.);
-        if(near<.999){ float q=(vPage.x*.8+vPage.z*.6+vPage.y*1.3)*1.7, w=fwidth(q); float hatch=smoothstep(.34+w,.34-w,abs(fract(q)-.5)*2.)*(1.-smoothstep(.25,.8,w)); vec3 pen=paper*(1.-.10*(1.-lit)-.3*hatch*(1.-lit)); pen=mix(pen,base*day,.13); ${line ? `pen=mix(paper*.74,inkC,${(0.62 * line).toFixed(2)});` : `pen=mix(pen,inkC,(1.-smoothstep(.08,.3,nv))*.62);`}
+        if(near<.999){ float q=(vPage.x*.8+vPage.z*.6+vPage.y*1.3)*1.7, w=fwidth(q); float hatch=smoothstep(.34+w,.34-w,abs(fract(q)-.5)*2.)*(1.-smoothstep(.25,.8,w)); vec3 pen=paper*(1.-.10*(1.-lit)-.3*hatch*(1.-lit)); pen=mix(pen,paper*(.35+.75*base/max(max(base.r,max(base.g,base.b)),.05))*day*(.82+.18*lit),.46); // a first, pale wash of its own colour ${line ? `pen=mix(paper*.74,inkC,${(0.62 * line).toFixed(2)});` : `pen=mix(pen,inkC,(1.-smoothstep(.08,.3,nv))*.62);`}
           col*=1.-.34*smoothstep(0.,.22,near)*(1.-smoothstep(.22,.7,near)); col=mix(pen,col,smoothstep(0.,.3,near)); }
-        outgoingLight=mix(paper,col,exp(-max(far-30.,0.)*.0052)); }
+        outgoingLight=mix(paper,col,exp(-max(far-34.,0.)*.0040)); }
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = function () { return key + (this.userData.steady ? 's' : '') + (this.transparent ? 't' : ''); };
@@ -162,5 +163,6 @@ export function materials() {
     lamp: bright(2.4, 1.5, 0.5), ember: bright(2.6, 0.8, 0.2), dark: bright(0.02, 0.014, 0.02),
   };
   for (const k of ['white', 'red', 'yellow', 'blue', 'pink', 'plum', 'orange', 'brownish', 'cream', 'cactus', 'paint', 'green']) M[k].userData.into = k === 'green' ? 'sheer' : 'dyed';
+  varnish(M, 'honey water', { k: 0.75, soft: 0.8 }); varnish(M, 'chute tin snail whorl cap comb cell hose', { k: 0.5, soft: 1.4 }); varnish(M, 'stone lily leaf', { k: 0.3, soft: 2.5 });
   M.shelf = M.plank; M.tile = M.stone; M.lacquer = M.earth; M.border = M.moss; return M;
 }
