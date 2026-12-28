@@ -113,7 +113,7 @@ function dispose() { // give back everything the last world held on the graphics
 }
 async function enter(id) {
   const w = WORLDS.find((q) => q.id === id) ?? WORLDS[0], cover = $('load'), ticket = (entering = {}); mode = 'title';
-  document.documentElement.dataset.world = w.id; cover.textContent = w.wait; cover.hidden = false; await pause4();
+  document.documentElement.dataset.world = w.id; cover.innerHTML = `<div><i style="--c:${w.colors[2]}"><svg viewBox="0 0 64 64" aria-hidden="true">${w.emblem}</svg></i><span>${w.wait}</span></div>`; cover.style.background = `radial-gradient(circle at 50% 42%,${w.colors[0]},${w.colors[1]} 78%)`; cover.hidden = false; await pause4();
   const face = Promise.race([Promise.all(['64px "Lilita One"', w.font && `64px "${w.font}"`].filter(Boolean).map((f) => document.fonts?.load(f))).catch(() => {}), new Promise((go) => setTimeout(go, 1500))]); // signs are painted once, so their lettering has to be here first
   const [next] = [(await w.load()).default, await face]; if (entering !== ticket) return;
   dispose(); pack = next; keep.set('tumbleworlds-world', w.id);
@@ -132,10 +132,10 @@ async function enter(id) {
   $('toast').textContent = ''; resize(); toTitle(); advance(1 / 60);
   // Every shader the world has is made ready behind the cover, as many at once as the machine can manage, so nothing stops to be built on the way round.
   renderer.setRenderTarget(lens.raw); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.race([ready, new Promise((go) => setTimeout(go, 12000))]); if (entering !== ticket) return;
-  draw(); cover.hidden = true; settled = false; slow = frames = before = 0;
+  draw(); cover.hidden = true; if (mode === 'title') { const had = document.activeElement?.closest?.('#worlds'); show('title'); if (had) $('worlds').querySelector('[aria-current]')?.focus({ preventScroll: true }); } settled = false; slow = frames = before = 0;
 }
 function showWorlds() {
-  $('worlds').innerHTML = WORLDS.map((w, i) => { const s = +keep.get(w.save + 'best') || 0, n = (keep.get(w.save + 'seals') ?? '').split(',').filter(Boolean).length; return `<li><button class="world" data-id="${w.id}" style="--a:${w.colors[0]};--b:${w.colors[1]};--c:${w.colors[2]}" ${w.id === pack.id ? 'aria-current="true"' : ''}><svg viewBox="0 0 64 64" aria-hidden="true">${w.emblem}</svg><span><b>${w.name}</b><small>${s ? `Best ${s.toLocaleString('en')}${n ? `, ${n} seal${n > 1 ? 's' : ''}` : ''}` : 'Not finished yet'}</small></span></button></li>`; }).join('');
+  $('worlds').innerHTML = WORLDS.map((w, i) => { const s = +keep.get(w.save + 'best') || 0, n = (keep.get(w.save + 'seals') ?? '').split(',').filter(Boolean).length; return `<li><button class="world" data-id="${w.id}" style="--a:${w.colors[0]};--b:${w.colors[1]};--c:${w.colors[2]}" ${w.id === pack.id ? 'aria-current="true"' : ''}><svg viewBox="0 0 64 64" aria-hidden="true">${w.emblem}</svg><span><b>${w.name}</b><small>${s ? `Best ${s.toLocaleString('en')}${n ? `, ${n} seal${n > 1 ? 's' : ''}` : ''}` : 'Not finished yet'}</small></span></button></li>`; }).join(''); [...$('worlds').children].forEach((li, i) => li.style.setProperty('--i', i));
 }
 
 function split(i) { // how you stand against the ghost at this checkpoint
@@ -150,7 +150,10 @@ function showFlags() {
   $('flagList').innerHTML = flagNames.map((name, i) => { const open = i <= reached; return `<li><button class="flag" data-i="${i}" ${open ? '' : 'disabled'}><b aria-hidden="true">${open ? pack.marks[name] ?? i + 1 : '?'}</b><span>${open ? name + (flagNames.indexOf(name) < i ? `, part ${i - flagNames.indexOf(name) + 1}` : '') : 'Not reached yet'}</span></button></li>`; }).join('');
   show('flags'); $('flagList').querySelector(`[data-i="${reached}"]`)?.focus({ preventScroll: true });
 }
-function show(id) { if (id === 'title') { showSeals(); showWorlds(); $('practice').hidden = reached < 0; } for (const s of ['title', 'flags', 'paused', 'result']) $(s).hidden = s !== id; if (id === 'title') { const box = $('worlds'), on = box.querySelector('[aria-current]'); if (on) box.scrollLeft = on.parentElement.offsetLeft - (box.clientWidth - on.offsetWidth) / 2; } // the chosen world in view when they lie in a row
+let lift = 0.34; // how far above the middle he stands while the words are along the bottom: half way between them and the list of worlds
+function clearWords() { const w = $('worlds'), top = $('name').offsetTop; if (top > 0) lift = clamp(1 - (w.offsetTop + w.offsetHeight + top) / innerHeight, 0.1, 0.72); }
+addEventListener('resize', () => mode === 'title' && clearWords());
+function show(id) { if (id === 'title') { $('title').hidden = true; void $('title').offsetWidth; /* so that its entrance plays again */ showSeals(); showWorlds(); $('practice').hidden = reached < 0; } for (const s of ['title', 'flags', 'paused', 'result']) $(s).hidden = s !== id; if (id === 'title') { clearWords(); const box = $('worlds'), on = box.querySelector('[aria-current]'); if (on) box.scrollLeft = on.parentElement.offsetLeft - (box.clientWidth - on.offsetWidth) / 2; } // the chosen world in view when they lie in a row
   document.body.classList.toggle('playing', id === null); }
 function begin(from = -1) {
   sound.start(); practice = from; if (from < 0) game.reset(); else game.startAt(from); lead = from < 0 ? 0 : rival?.splits[from] ?? 0; $('tag').hidden = from < 0;
@@ -190,6 +193,10 @@ function hud(force) {
 }
 function gain(s) { const e = $('plus'); e.textContent = `+${s} s`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
 
+function tally(to) { // the points are counted out
+  const e = $('score'), from = performance.now(), say = (n) => { e.textContent = n.toLocaleString('en'); }; e.className = ''; if (to <= 0 || matchMedia('(prefers-reduced-motion:reduce)').matches) return say(to);
+  say(0); const step = (now) => { const k = clamp((now - from - 250) / 950, 0, 1); if (mode !== 'result') return; say(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(step); else e.className = 'pop'; }; requestAnimationFrame(step);
+}
 function result(won) {
   mode = 'result';
   const T = pack.text, drill = practice >= 0, s = game.score, [, rank, line] = won ? (drill ? [0, 'Practice done', T.drill] : pack.ranks.find(([n]) => s >= n)) : [0, 'Out of time', `You made it ${Math.round((100 * game.at) / level.length)}% of the way. Carry on from the last flag${drill ? '' : `, for ${AGAIN_COST.toLocaleString('en')} points`}.`];
@@ -203,9 +210,9 @@ function result(won) {
   const did = game.feats; if (did) rows.push(['Feats', `${did} of ${pack.feats}`, did * FEAT]);
   if (game.falls) rows.push(['Falls', game.falls, -game.falls * FALL_COST]);
   if (game.again) rows.push(['Carried on', game.again, -game.again * AGAIN_COST]);
-  $('rows').innerHTML = rows.map(([a, b, c]) => `<tr><th>${a}</th><td>${b}</td><td>${c.toLocaleString('en')}</td></tr>`).join('');
-  $('score').textContent = s.toLocaleString('en');
-  $('best').textContent = drill ? 'Practice runs are not saved' : record ? (first && racing ? 'New best! Race its ghost next time.' : 'New best!') : best ? `Best ${best.toLocaleString('en')}` : '';
+  $('rows').innerHTML = rows.map(([a, b, c], i) => `<tr style="--i:${i}"><th>${a}</th><td>${b}</td><td>${c.toLocaleString('en')}</td></tr>`).join('');
+  $('result').classList.toggle('won', won && !drill); $('way').hidden = won; $('way').style.setProperty('--at', Math.min(1, game.at / level.length)); tally(s);
+  $('best').className = record ? 'new' : ''; $('best').textContent = drill ? 'Practice runs are not saved' : record ? (first && racing ? 'New best! Race its ghost next time.' : 'New best!') : best ? `Best ${best.toLocaleString('en')}` : '';
   if (record) { best = s; store.set('best', s); }
   const now = earned(game, pack.seals), fresh = now.filter((id) => !seals.has(id));
   fresh.forEach((id, i) => { seals.add(id); setTimeout(() => mode === 'result' && sound.play('stamp', i), 480 + i * 260); });
@@ -343,7 +350,7 @@ function drive(dt, t, speed) {
     if (Math.abs(cam.roll) > 0.004) { turned.setFromAxisAngle(axis, cam.roll); camera.position.sub(ballPos).applyQuaternion(turned).add(ballPos); tmp.sub(ballPos).applyQuaternion(turned).add(ballPos); camera.up.applyQuaternion(turned); } }
   if (!calm && shake > 0.004) { camera.position.x += Math.sin(t * 71) * shake * 0.4; camera.position.y += Math.sin(t * 83 + 2) * shake * 0.4; }
   camera.lookAt(tmp);
-  if (mode === 'title') { const ty = Math.tan((camera.fov * Math.PI) / 360); if (innerWidth > 900 && innerWidth >= innerHeight) camera.rotateY(Math.atan(0.125 * ty * camera.aspect)); else camera.rotateX(-Math.atan((innerWidth < innerHeight ? 0.52 : 0.34) * ty)); } // he stands clear of the words
+  if (mode === 'title') { const ty = Math.tan((camera.fov * Math.PI) / 360); if (innerWidth > 900 && innerWidth >= innerHeight) camera.rotateY(Math.atan(0.125 * ty * camera.aspect)); else camera.rotateX(-Math.atan(lift * ty)); } // he stands clear of the words
   const f = 60 + rush * 13 + (camera.aspect < 0.8 ? 12 : 0);
   cam.fov += (f - cam.fov) * damp(4, dt);
   if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }

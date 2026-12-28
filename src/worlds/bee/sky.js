@@ -68,7 +68,7 @@ export function buildSky(scene, time, stage) {
     at(k) {
       let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].k < k) i++; const A = KEYS[i], B = KEYS[i + 1], u = clamp((k - A.k) / (B.k - A.k), 0, 1), c = (j) => a.copy(A.v[j]).lerp(B.v[j], u), n = A.n.map((v, j) => v + (B.n[j] - v) * u);
       PAGE.paper.value.copy(c(0)); PAGE.pool.value.copy(c(1)); SKY.skyTop.value.copy(c(2)); SKY.skyLow.value.copy(c(3)); c(4); light.sun.setRGB(a.x, a.y, a.z); SKY.warm.value.copy(a); c(5); light.hemi.setRGB(a.x, a.y, a.z); [light.si, light.hi, PAGE.dusk.value, PAGE.damp.value, SKY.cloud.value, SKY.bow.value] = n;
-      const el = (n[6] * Math.PI) / 180, az = (n[7] * Math.PI) / 180; sun.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); SKY.sunAt.value.copy(sun); const { x, y, z } = SKY.warm.value; this.beam.color = [x, y, z]; this.beam.k = 0.9 * (1 - PAGE.damp.value) * (1 - 0.55 * PAGE.dusk.value);
+      const el = (n[6] * Math.PI) / 180, az = (n[7] * Math.PI) / 180; sun.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); SKY.sunAt.value.copy(sun); PAGE.sunward.value.copy(sun); const { x, y, z } = SKY.warm.value; this.beam.color = [x, y, z]; this.beam.k = 0.9 * (1 - PAGE.damp.value) * (1 - 0.55 * PAGE.dusk.value);
     },
     update(t, camera) { beds.position.x = Math.round(camera.position.x / 16) * 16; beds.position.z = Math.round(camera.position.z / 16) * 16; }, dispose() { root.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); },
   };

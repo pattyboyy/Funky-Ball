@@ -68,7 +68,7 @@ function shafts(n = 9) { // light let down from the surface, standing about in t
 }
 
 export function buildSky(scene, time, stage) {
-  WATER.seaTime = time; const root = new THREE.Group(), dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), skyMaterial()); dome.material.uniforms.seaTime = time; dome.frustumCulled = false; dome.renderOrder = -10; root.add(dome, motes(), shafts()); scene.add(steady(root));
+  WATER.seaTime = time; WATER.sunward.value.copy(SUN); const root = new THREE.Group(), dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), skyMaterial()); dome.material.uniforms.seaTime = time; dome.frustumCulled = false; dome.renderOrder = -10; root.add(dome, motes(), shafts()); scene.add(steady(root));
   const top = new THREE.Mesh(new THREE.PlaneGeometry(760, 760, 54, 54).rotateX(-Math.PI / 2), surface()); top.position.y = SEA; top.frustumCulled = false; top.renderOrder = 2; stage.add(top); const light = { sun: new THREE.Color(), hemi: new THREE.Color(), si: 1, hi: 1 };
   let next = 0, last = V(0, 0, 0);
   return {

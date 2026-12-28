@@ -61,6 +61,7 @@ export class Puffs {
             c=mix(mix(c,c*vec3(.93,.74,.8),near*.5),g,pet*near*(.45+.55*fract(f.y*7.))); } }
         else if(k>2.5){ c=mix(vec3(.93,.5,.13),vec3(1.,.74,.27),a); c=mix(c,vec3(1.08,.93,.56),b); c=mix(c,vec3(1.1,.95,.7),rim*.6); }
         else { c=mix(vec3(.05,.27,.3),vec3(.11,.5,.4),a); c=mix(c,vec3(.36,.72,.5),b); c=mix(c,vec3(.95,.74,.3),rim*.35); }
+        if(k>.5&&k<2.5){ float to=max(-dot(normalize(v),normalize(vec3(-.5,.78,.4))),0.); c+=(k<1.5?vec3(1.,.55,.38):vec3(.62,.72,.18))*to*to*(.10+.42*rim)*(1.-night); } // the sun behind it
         c*=mix(vec3(1.),k>2.5?vec3(.8,.72,.7):vec3(.42,.52,.8),night);
         c=mix(c,haze,smoothstep(70.,520.,dist));
         gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),doorway);
