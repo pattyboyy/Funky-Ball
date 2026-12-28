@@ -1,0 +1,38 @@
+// How to take every gold record in the midnight city and pull off every feat.
+import { buildLevel, near } from '../../src/worlds/jazz/course.js';
+import { Game } from '../../src/worlds/jazz/rules.js';
+import { SEALS, LANDS, BADGE, RANKS } from '../../src/worlds/jazz/words.js';
+import { tune } from '../../src/worlds/jazz/tunes.js';
+import { onPath } from '../../src/shapes.js';
+import { to, along, line, wait, free, push, flat } from '../dares.mjs';
+
+export { buildLevel, Game };
+export const seals = SEALS, ranks = RANKS, feats = 6, names = LANDS.map(([n]) => n), marks = Object.fromEntries(LANDS.map(([n, b]) => [n, BADGE[b]])), moods = Object.fromEntries(LANDS.map(([n, , m]) => [n, m])), tunes = tune;
+export const solid = ['shoe', 'valve']; export const room = 2.3; // the valves are wide
+export const fair = { finish: 10, falls: 7, worst: 2 }; // of twelve average players: how many must finish in time, falls a run, falls in the worst land
+
+export function dares(level) {
+  const Z = level.zones, gold = level.peaches.map((p, i) => ({ ...p, i })).filter((p) => p.gold), won = (n) => (g) => g.got[gold[n].i], past = (id, s) => (g) => g.at >= Z[id].a + s, { roof, escape, keys, cross, neon, train, hotel, drums, stave, chorus, steel } = Z;
+  const flag = (id) => level.checkpoints.findIndex((c) => c.s >= Z[id].a - 1), go = (n, v = 4, o) => to((g) => (g.got[gold[n].i] ? null : gold[n].p), v, { near: 0.1, dash: true, ...o }), P = level.players, meet = (i, v = 5) => to((g) => (g.band[i] ? null : P[i].p), v, { near: 0.1, dash: true, give: 14 });
+  const hop = (p, v) => (lv, k) => to((g) => (g.ball.air > 0.3 || g.ball.v[1] > 3 ? null : p), v ?? 5 + (k % 3), { near: 0, dash: true })(lv, k);
+  return {
+    'gold on the water tank': { flag: -1, won: won(0), steps: [to([roof.cloth[0], 0, roof.cloth[2] + 5], 5, { near: 0.4 }), hop(roof.cloth), go(0, 4.5, { give: 4 }), wait((g) => g.ball.p[1] < 1.5, [0, 0, -7])] },
+    'gold off the fire escape': { flag: flag('escape'), won: won(1), seconds: 60, steps: [line((g) => flat(g.ball.p, escape.corners[2].mid) < 1.7 && Math.abs(g.ball.p[1] - escape.corners[2].mid[1]) < 1), to(escape.corners[2].mid, 2, { near: 0.15 }), go(1, 2.4, { dash: false }), to(escape.corners[2].mid, 2.4, { near: 0.4 })] },
+    'gold on a black key': { flag: flag('keys'), won: won(2), steps: [line((g) => flat(g.ball.p, gold[2].p) < 5), (lv, k) => free((g) => { const { odd, down } = keys, c = odd.p, r = odd.r1, sd = odd.side, w = [c[0] - r[0] * sd * 2.9, 0, c[2] - r[2] * sd * 2.9], t = g.world.t; if (g.got[gold[2].i]) return null; return g.ball.ground?.tag === 'odd' || down(t) > 0.97 && down(t + 0.8) > 0.97 ? push(g, c[0], c[2], 4, 1) : push(g, w[0], w[2], Math.min(4, flat(w, g.ball.p) * 2), 1); }, (g) => g.got[gold[2].i], 25)(lv, k)] },
+    'gold on the traffic island': { flag: flag('cross'), won: won(3), steps: [line(past('cross', 9 + 15.4 + 2.5)), go(3, 5, { give: 8 }), to(cross.list[1].W(0, 0, -3), 4, { give: 8 })] },
+    'gold behind the station wall': { flag: flag('train'), won: won(4), seconds: 90, steps: [line((g) => g.at >= Z.stairs.a - 11 && g.ball.ground?.name === 'stage'), to((g) => (g.got[gold[4].i] ? null : g.ball.p[0] < gold[4].p[0] - 1 ? [gold[4].p[0] + 0.1, 0, train.to[2].p[2]] : gold[4].p), 4, { near: 0.1, give: 12 }), to([gold[4].p[0], 0, train.to[2].p[2]], 3, { near: 0.8 })] },
+    'gold on the top floor': { flag: flag('hotel') + 1, won: won(5), seconds: 60, steps: [line((g) => g.ball.ground?.tag === 'lift' && g.ball.p[1] > hotel.c[1] + 1), wait((g) => g.ball.p[1] > hotel.attic[1] + 0.3, hotel.c), go(5, 5, { give: 3 }), to((g) => (g.ball.p[1] < hotel.attic[1] - 1 ? null : hotel.up(0, 0, 5)), 3, { near: 0.2 })] },
+    'gold on the page': { flag: flag('stave'), won: won(6), steps: [line((g) => near(stave.fr, g.ball.p) > stave.L * 0.62 - 14 && g.at > Z.stave.a + 60), (lv, k) => along(stave.fr, 0, stave.L * 0.62 + 1, stave.lanes[3], 7, 4)(lv, k)] },
+    'gold at the end of a girder': { flag: flag('steel') - 1, won: won(7), seconds: 90, steps: [line((g) => flat(g.ball.p, steel.list[2].c) < 0.8), wait((g) => { const q = steel.list[2]; return q.rests(g.world.t, 1) > 1.8; }, steel.list[2].c), go(7, 5, { give: 5 }), (lv, k) => free((g) => { const q = steel.list[2], t = g.world.t; return q.rests(t, 1) > 1.8 || g.ball.ground?.tag === 'beam' ? push(g, q.c[0], q.c[2], 4.5, 1) : push(g, steel.far[0], steel.far[2], 2); }, (g) => flat(g.ball.p, steel.list[2].c) < 0.6, 16)(lv, k)] },
+    'the whole band': { flag: flag('keys') - 1, won: (g) => g.band.every(Boolean), seconds: 400, steps: [line((g) => g.at > Z.keys.b - 8 && flat(g.ball.p, keys.last.mid) < 2.8), meet(0, 4), to(keys.last.mid, 3, { near: 1.2 }), line((g) => flat(g.ball.p, onPath(cross.isle, 3.5)) < 2.5), meet(1), to(onPath(cross.isle, 3.5), 4, { give: 12 }), line((g) => flat(g.ball.p, neon.c1.mid) < 2), meet(2, 3), to(neon.c1.mid, 3, { near: 0.8 }), line((g) => flat(g.ball.p, hotel.lob(0, 0, 10)) < 2.5), meet(3), to(hotel.lob(0, 0, 10), 4), line((g) => flat(g.ball.p, chorus.o(0, 0, 9)) < 2), meet(4), to(chorus.o(0, 0, 14), 4)] },
+    'nothing but white keys': { flag: flag('keys') - 1, won: (g) => g.gliss, seconds: 60, steps: [line((g) => g.at > Z.keys.a + 1.5), ...keys.runs.flatMap((r, j) => [(lv, k) => along(r.fr, 0, r.fr.at(-1).s - 0.4, (s) => { const o = Math.round(s / 10.5), side = (m) => (m % 2 ? 1 : -1), h = Math.min(1, Math.max(0, (s - o * 10.5) / 1.4 + 0.5)); return -1.5 * (side(Math.max(0, o - 1)) * (1 - h) + side(o) * h); }, 3.2 + (k % 3) * 0.3, 1.5)(lv, k), ...(j ? [] : [to(keys.mid.mid, 3, { near: 0.8 })])])] },
+    'a ride on the bus': { flag: flag('cross') + 1, won: (g) => g.taxi, seconds: 90, steps: [(lv, k) => { const { W, all } = cross.list[1], bus = all.filter((c) => c.kind === 'bus'), T = 1.9 + k * 0.1, yaw0 = W(0, 0, 0), r = W.r, f = W.f; let go = false, up = false; // wait for one, run up the ramp, land near its front and go along with it
+      return (g) => { if (g.taxi && up) return null; const t = g.world.t, b = g.ball, d = [b.p[0] - yaw0[0], b.p[2] - yaw0[2]], x = d[0] * r[0] + d[1] * r[2], z = d[0] * f[0] + d[1] * f[2], at = (xx, zz, v) => { const q = W(xx, 0, zz); return push(g, q[0], q[2], v, 1); };
+        if (b.ground?.tag === 'cabB' && b.air === 0) { up = true; const c = all.find((q) => q.name === b.ground.name), want = c.x(t) + 0, vx = c.dir * c.v + (want - x) * 1.5, vz = (c.d - z) * 2, u = [b.v[0] * r[0] + b.v[2] * r[2], b.v[0] * f[0] + b.v[2] * f[2]], a = [(vx - u[0]) * 0.8, (vz - u[1]) * 0.8], m = Math.max(1, Math.hypot(...a)); return [(a[0] * r[0] + a[1] * f[0]) / m, (a[0] * r[2] + a[1] * f[2]) / m]; }
+        if (b.air > 0.05 && b.p[1] > yaw0[1] + 1) return z > bus[0].d - 2 ? at(8.2, bus[0].d + 0.6, 0.8 + Math.abs(bus[0].d - z) * 1.6) : at(8.4, bus[0].d + 0.5, 6.4);
+        if (!go) { go = Math.abs(x - 8.6) < 0.3 && Math.abs(z + 6.3) < 0.3 && Math.hypot(b.v[0], b.v[2]) < 0.4 && bus.some((c) => Math.abs(c.x(t + T) - 11.4) < 0.15); return at(8.6, -6.3, Math.min(3, Math.abs(x - 8.6) + Math.abs(z + 6.3))); } if (z > 0) go = false; return at(8.6, -1, 5); }; }, ] },
+    'a six-drum fill': { flag: flag('drums'), won: (g) => g.rolled, steps: [line((g) => g.rolled)] },
+    'the crash cymbal': { flag: flag('drums'), won: (g) => g.crashed, steps: [line((g) => g.bounced === 'drum1'), (lv, k) => free((g) => (g.crashed ? null : push(g, drums.cym[0], drums.cym[2], 6 + (k % 3), 1)), (g) => g.crashed, 5)(lv, k)] },
+    'eight seconds in the spotlight': { flag: flag('chorus') + 1, won: (g) => g.soloed, seconds: 60, steps: [(lv, k) => free((g) => { const q = chorus.spot(g.world.t + 0.42 + k * 0.03); return push(g, q[0], q[2], 9, 1); }, (g) => g.soloed, 40)(lv, k)] },
+  };
+}

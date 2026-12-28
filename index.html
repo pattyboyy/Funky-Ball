@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbleworlds</title>
+<meta name="claude:search" content="Tumbleworlds: 3D ball-rolling arcade games in the spirit of Super Monkey Ball. Tilt the stage to roll a creature in a glass ball down courses nearly two kilometres long. Every world has its own theme, hero, things to collect, layout, music and seals: Peach Heist, a Monkey King raid on the immortals' garden painted like a Chinese blue-green landscape; Milky Way, where an alien cowhand rounds up a herd lost in space, along the rings of a planet, over a cheese moon, up a tractor beam, round a black hole and down a river of milk; Loose Thread, where a knitted penguin whose scarf is unravelling rolls across an Arctic of wool and felt, past a giant sewing machine, puffin bowling, a sleeping bear, scissors and a ski jump, to bring a cardigan its last button; Midnight Strut, where a jazz cat crosses a neon city in which everything moves on the beat, down fire escapes, over piano keys and taxi roofs, along the uptown train and round the tallest tower, picking up the band on the way to a midnight show; Full Fathom Five, where a goldfish goes after the castle that fell out of his bowl, from the end of a pier through a coral maze, giant clams, kelp, a shipwreck, a whale and the dark to the deepest place in the sea; Beeline, where a honeybee too loaded with pollen to fly rolls home through a garden that paints itself in as she goes, by snail, spider's web, upside-down honey, watering can, mower, dandelion seed and foxglove, before the hive shuts for the night; The Night Shift, where Dunstan the scarab beetle rolls the sun through the ancient Egyptian underworld, down round the pyramids and the dunes, through quicksand, a tomb of switches and doors, a rolling stone, a hall of columns, the weighing of the heart, a reed boat, a serpent, a lake of fire, a road of mirrored light, a game of senet, unrolling bandages, a painted wall whose people walk, water wheels and an hourglass, so that it can rise on time; Use Your Noodle, drawn like an eighties cartoon, where Yolanda the egg crosses a giant kitchen on one endless tangled noodle, by sushi belt, knives, grater, tossing woks, steam, pancakes on the flip, chopsticks, oil, whisks, a sink, pepper that makes her sneeze, rolling pins, waiters' trays and lazy Susans, to land on a bowl of ramen before it goes cold; and Thousandfold, where Millie, the thousandth paper crane, rolls through a world of folded paper laid out as one enormous crane, by bellows, pop-up shops, leapfrog, pinwheels, a map that unfolds, fans, paper darts, punched pages, giant scissors, paper dolls, fortune tellers, tissue tigers, a river of paper boats, dice, rubber stamps and sky lanterns, to be hung up with the other 999 at sunrise; Against the Clock, where Tuppence, a wind-up tin mouse, runs up the inside of a giant grandfather clock and down the outside of it: over winding keys, weights, pendulums, gear trains, an escapement, balance wheels, a music box she plays as she rolls, cuckoos, a brass orrery, the hands of the dial, a fusee chain, alarm bells and mousetraps, with buttons that stop the clock, to be home before the cat wakes up; Inside Job, where Corporal Puscle, a white blood cell in a police cap, chases a cold through the inside of a sleeping child, from a stubbed toe to a sneeze: a vein with valves, a knee-jerk reflex, spongy bone, dividing cells, the gut, dissolving tablets and rising acid, the four chambers of a beating heart, sparks along a nerve, goosebumps, breathing lungs, a backbone, frogs in the throat, chewing teeth, an eardrum, a memory game in the brain, a blinking eye and a runny nose; and Full Tilt, where Moxie, a dust bunny on roller skates, puts the bulbs back in a giant 1977 pinball machine on its last night: a plunger and a great arch, pop bumpers, spinners, flippers that bat the ball up to the next table, drop targets, slingshots, a wire ramp, a bagatelle board, the coils and relays under the hood, magnets, steel balls on wires, saucers, multiball, a table that tilts, score reels and chimes. Flags add time, a ghost of your best run races you, and practice starts from any flag you have reached.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rye&family=Cherry+Bomb+One&family=Limelight&family=IM+Fell+English+SC&family=Fondamento&family=Caesar+Dressing&family=Reggae+One&family=Dela+Gothic+One&family=Elsie+Swash+Caps:wght@900&family=Bagel+Fat+One&family=Shrikhand&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{--ink:#3a1410;--red:#c42c1a;--deep:#8c1f1c;--gold:#f6bf45;--silk:#fdf0d2;--teal:#14606f;--shade:96 18 12;--dim:70 14 10;--drop:#c9a45e;--drop2:#b9741c;--row:#ecd3a0;--face:"Lilita One"}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#f0cf8e;color:var(--silk);font:600 17px/1.45 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+[hidden]{display:none!important}
+h1,h2,#shout,#clock,#count,#score,.btn,#toast{font-family:"Lilita One",Nunito,sans-serif;font-weight:400}h1,h2,#shout{font-family:var(--face),"Lilita One",Nunito,sans-serif}
+small{font-size:.55em}
+/* head-up display */
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
+.playing #hud{opacity:1}
+#plaque{position:absolute;top:0;left:50%;transform:translateX(-50%);padding:12px 26px 8px;min-width:158px;text-align:center;background:var(--red);border:4px solid var(--gold);border-top:0;border-radius:0 0 20px 20px;box-shadow:inset 0 0 0 3px var(--deep),0 6px 0 rgba(90,20,10,.35)}
+#clock{font-size:46px;line-height:1;color:#fff7e2;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 var(--deep)}
+#plaque.late{animation:late .5s infinite alternate}
+#plus{position:absolute;inset:0 -1px -1px;display:grid;place-items:center;border-radius:0 0 16px 16px;background:#17805f;color:#d9ffef;font:400 38px/1 "Lilita One",Nunito,sans-serif;opacity:0}#plus.on{animation:plus 1.3s both}
+@keyframes plus{0%{opacity:0;transform:translateY(-60%)}14%,78%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes late{to{background:#ff5a2a}}
+#bag{position:absolute;top:14px;left:16px;display:flex;align-items:center;gap:8px;padding:6px 18px 6px 8px;border-radius:99px;background:var(--teal);border:3px solid var(--gold);box-shadow:0 5px 0 rgba(10,50,60,.35)}
+#bag>svg{width:42px;height:42px}
+#count{font-size:32px;line-height:1;text-shadow:0 2px 0 #0b3a45}
+#total{font-size:17px;opacity:.85}
+#goldRow{display:flex;margin-left:6px}
+#goldRow svg{width:24px;height:24px;filter:brightness(.28) saturate(.4);opacity:.6;transition:.3s}
+#goldRow.many{display:grid;grid-template-columns:repeat(var(--n),17px);gap:1px 0;margin-block:-4px}#bag #goldRow.many svg{width:18px;height:18px}
+#goldRow svg.got{filter:sepia(1) saturate(6) hue-rotate(-12deg) brightness(1.15);opacity:1;transform:scale(1.15)}
+.pop{animation:pop .22s}
+@keyframes pop{40%{transform:scale(1.12)}}
+#map{position:absolute;right:18px;top:50%;transform:translateY(-50%);padding:5px 4px;background:rgba(253,240,210,.9);border-block:9px solid var(--red);border-radius:7px;box-shadow:0 0 0 3px var(--gold),0 8px 18px rgb(var(--dim)/.28)}
+#map svg{display:block;height:min(240px,40vh);aspect-ratio:128/268}
+#map path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#map .under *{fill:#7a3a1e;stroke:#7a3a1e}#map .under path{fill:none}#map .under circle{stroke:none}
+#map path.a{stroke:#4fb98f}#map path.b{stroke:#d9412a}#map path.d{stroke:#1d8a76}#map circle.a{fill:#4fb98f}#map circle.b{fill:#d9412a}#map circle.d{fill:#1d8a76}#map circle.n{fill:#ffcf55}
+#map path.gap{stroke:#c98a4a;stroke-dasharray:.1 5}#map .bar{fill:#7a3a1e}#map .done{fill:#59e6b0}#map .notch{stroke:#fdf0d2;stroke-width:1.6}
+#map .flag{fill:#fdf0d2;stroke:#7a3a1e;stroke-width:1}#map .flag.on{fill:#59e6b0}#map .moon{fill:#fff6cf;stroke:var(--gold);stroke-width:2.4}
+#map .far{opacity:.1}#map .under .far{opacity:0}#map .gold{filter:sepia(1) saturate(6) hue-rotate(-12deg) brightness(1.1)}
+#map.whole{padding:3px}#map.whole svg{height:auto;width:min(172px,24vw);aspect-ratio:var(--shape)}#map path.road{stroke:#fdf0d2}#map path.inked{stroke:var(--red);stroke-linecap:butt}
+#map .you{fill:#ff3d1f;stroke:#fff;stroke-width:2.6}#map .them{fill:#2fb7a6;stroke:#eafff6;stroke-width:2}
+#split{position:absolute;left:50%;top:100%;margin-top:12px;transform:translate(-50%,-8px);padding:3px 16px;border-radius:99px;font:400 22px/1.3 "Lilita One",Nunito,sans-serif;white-space:nowrap;opacity:0;transition:opacity .25s,transform .25s}
+#split.on{opacity:1;transform:translate(-50%,0)}#split.up{background:var(--teal);color:#c9ffe9}#split.down{background:var(--deep);color:#ffd9b8}
+#pauseBtn{position:absolute;top:14px;right:16px;pointer-events:auto}
+#toast{position:absolute;left:50%;bottom:9%;transform:translate(-50%,16px);font-size:27px;white-space:nowrap;padding:6px 26px;color:var(--ink);background:var(--silk);border:3px solid var(--gold);border-radius:99px;opacity:0;transition:.3s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#shout{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:clamp(52px,11vw,124px);line-height:1;color:#fff6dc;opacity:0;-webkit-text-stroke:12px var(--red);paint-order:stroke fill;text-shadow:0 8px 0 var(--deep)}
+#shout.on{animation:shout both cubic-bezier(.2,1.5,.4,1)}
+#shout.go{color:#ffd95e}
+#shout.bad{-webkit-text-stroke-color:var(--teal);text-shadow:0 8px 0 #0a3a48}
+@keyframes shout{0%{opacity:0;transform:scale(1.7)}18%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-22px)}}
+#stick{position:fixed;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:4px solid rgba(253,240,210,.75);background:rgba(140,31,28,.22);pointer-events:none}
+#stick i{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:var(--gold);border:4px solid var(--silk)}
+/* screens */
+.screen{position:fixed;inset:0;display:flex;padding:clamp(20px,5vw,64px)}
+#title{flex-direction:column;justify-content:flex-end;align-items:flex-start;background:linear-gradient(to top right,rgb(var(--shade)/.86),rgb(var(--shade)/0) 62%);pointer-events:none}
+#title>*{pointer-events:auto}
+h1{font-size:clamp(68px,14vw,172px);line-height:.84;color:#fff6dc;-webkit-text-stroke:14px var(--red);paint-order:stroke fill;text-shadow:0 10px 0 var(--deep);padding-left:7px}
+#title p{max-width:30em;margin:22px 0 20px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{font-size:22px;line-height:1;min-height:48px;padding:12px 26px;border:0;border-radius:99px;cursor:pointer;color:var(--ink);background:var(--silk);box-shadow:0 5px 0 var(--drop);transition:transform .1s,box-shadow .1s}
+.btn.main{font-size:30px;padding:16px 42px;background:var(--gold);box-shadow:0 6px 0 var(--drop2)}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--drop2)}
+.btn:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.btn.little{font-size:17px;min-height:44px;padding:10px 20px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:20px;font-size:15px}
+kbd{font:800 14px Nunito,sans-serif;color:var(--ink);background:var(--silk);border-radius:6px;padding:2px 8px;box-shadow:0 2px 0 var(--drop)}
+#paused,#result,#flags{align-items:center;justify-content:center;background:rgb(var(--dim)/.42)}
+.scroll{width:min(500px,100%);max-height:100%;overflow:auto;padding:30px clamp(20px,5vw,42px) 32px;text-align:center;color:var(--ink);background:var(--silk);border-block:14px solid var(--red);border-radius:12px;box-shadow:0 0 0 4px var(--gold),0 22px 50px rgb(var(--dim)/.45);animation:unroll .35s cubic-bezier(.2,1.3,.5,1)}
+@keyframes unroll{from{transform:scaleY(.1);opacity:0}}
+h2{font-size:clamp(42px,9vw,62px);line-height:1;color:var(--red)}
+.scroll p{margin:8px 0 14px}
+table{width:100%;border-collapse:collapse;font-size:17px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600}td{text-align:right}td:last-child{font-weight:800;width:5.2em}
+th,td{padding:7px 0;border-bottom:2px solid var(--row)}
+#score{font-size:62px;line-height:1;margin-top:16px;color:var(--teal)}
+#flags .scroll{width:min(820px,100%)}
+#flagList{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.flag{width:100%;height:100%;min-height:58px;display:flex;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:9px;background:#f7e2b4;color:var(--ink);font:700 14.5px/1.15 Nunito,sans-serif;text-align:left;cursor:pointer;box-shadow:0 3px 0 #d3b27c}
+.flag b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:6px;background:var(--red);color:#fff1d6;font:700 25px/1 KaiTi,STKaiti,"Kaiti SC","Noto Serif SC","Noto Serif CJK SC",serif}
+.flag:hover:enabled{background:var(--gold)}.flag:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
+.flag:disabled{cursor:default;box-shadow:none;background:none;border:2px dashed #dcc08c;color:#94694a;font-weight:600}.flag:disabled b{background:none;color:#c9a873}
+#gauge{position:absolute;left:20px;top:84px;padding:2px 14px 3px;border-radius:99px;background:rgb(var(--shade)/.62);color:var(--silk);font:400 19px/1.35 "Lilita One",Nunito,sans-serif;font-variant-numeric:tabular-nums}#gauge small{font:700 12.5px Nunito,sans-serif;opacity:.85}#gauge~#tag{top:124px}
+#tag{position:absolute;left:20px;top:84px;padding:3px 14px;border-radius:99px;background:var(--silk);color:var(--ink);font-weight:800;font-size:15px;box-shadow:0 3px 0 var(--drop)}
+.seals{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 9px;align-content:center}
+.seals li{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px;line-height:1.2;color:#8a5b3c}
+.seals b{display:grid;place-items:center;width:48px;height:48px;border-radius:7px;font:700 31px/1 KaiTi,STKaiti,"Kaiti SC","Noto Serif SC","Noto Serif CJK SC",serif;color:#c9a873;border:2px dashed #d3b27c}
+.seals .got{color:var(--ink);font-weight:800}.seals .got b{color:#fff1d6;background:var(--red);border:0;box-shadow:inset 0 0 0 3px var(--red),inset 0 0 0 5px #f7cfae;transform:rotate(-3deg)}.seals .got:nth-child(3n) b{transform:rotate(4deg)}
+.seals .new b{animation:stamp .34s cubic-bezier(.2,1.4,.5,1) calc(.4s + var(--k)*.26s) backwards}
+@keyframes stamp{from{opacity:0;transform:scale(2.6) rotate(-14deg)}}
+#shelf{grid-template-columns:repeat(12,minmax(0,34px));justify-content:start;gap:6px;margin-top:18px}#shelf b{width:100%;height:auto;aspect-ratio:1;font-size:21px;border-radius:5px}#shelf li:not(.got) b{color:#e9b48a;border-color:#b8674a}
+#result .scroll{width:min(800px,100%)}.cols{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:28px;margin-top:4px}
+@media(max-width:760px){#result .scroll{width:min(500px,100%)}.cols{grid-template-columns:minmax(0,1fr);gap:12px}#result p{margin:4px 0 6px}#result td,#result th{padding:4px 0}#result #score{font-size:48px;margin-top:8px}.seals{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 5px}.seals li{font-size:11.5px}.seals b{width:40px;height:40px;font-size:26px}#shelf{gap:4px}#flagList{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#flags .scroll{padding:10px 12px 14px}#flags h2{font-size:32px}#flags p{margin:4px 0 9px;font-size:15px}#flags .row{margin-top:10px}.flag{min-height:44px;padding:4px 6px;gap:7px;font-size:12.5px}.flag b{width:29px;height:29px;font-size:19px}#shelf b{width:100%;height:auto;font-size:18px}}
+@media(max-width:760px) and (max-height:760px){#result .scroll{padding:14px 20px 18px}#result h2{font-size:36px}#result .btn{font-size:19px;padding:10px 22px;min-height:46px}#result .btn.main{font-size:23px;padding:12px 28px}#result .row{margin-top:12px}#result td,#result th{padding:2px 0}#result .seals b{width:36px;height:36px;font-size:23px}#result .seals{gap:6px 6px}#result #score{font-size:42px;margin-top:4px}}
+#best{min-height:1.5em;font-weight:800;color:var(--red)}
+.scroll .row{justify-content:center;margin-top:14px}
+.scroll .btn:not(.main){background:#f2d59b;box-shadow:0 5px 0 #c08e45}.btn[aria-pressed=false]#race{opacity:.7}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--red);font:400 34px "Lilita One",sans-serif;color:var(--gold);z-index:9}[data-world=milky] #load{background:#2b1248;color:#ffb52e}
+/* choosing a world */
+#worlds{position:absolute;right:clamp(16px,3vw,40px);top:50%;transform:translateY(-50%);width:min(420px,38vw);max-height:88vh;overflow:auto;scrollbar-width:none;list-style:none;padding:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.world{width:100%;height:100%;display:flex;align-items:center;gap:10px;padding:7px 10px 7px 7px;border:0;border-radius:14px;text-align:left;cursor:pointer;color:#fff;background:linear-gradient(100deg,var(--b),var(--a));box-shadow:0 4px 0 rgb(0 0 0/.3);transition:transform .12s}
+.world svg{flex:none;width:52px;height:52px;border-radius:10px;background:var(--c)}
+.world b{display:block;font:400 19px/1.05 "Lilita One",Nunito,sans-serif}.world small{display:block;margin-top:3px;font:600 12.5px/1.2 Nunito,sans-serif;opacity:.92}
+.world:hover{transform:translateY(-3px)}.world:focus-visible{outline:4px solid #fff;outline-offset:2px}.world[aria-current]{box-shadow:0 0 0 3px #fff,0 4px 0 3px rgb(0 0 0/.3)}
+@media(min-width:900.1px) and (min-aspect-ratio:1/1){#title{--list:calc(min(420px,38vw) + clamp(16px,3vw,40px) + 12px)}#title h1{font-size:clamp(56px,min(11vw,18vh),172px)}#title.screen{padding-right:var(--list)}} @media(min-width:900.1px) and (min-aspect-ratio:1/1) and (min-height:761px){#title .keys{margin-right:calc(24px - var(--list))}} /* the name keeps clear of the list of worlds */
+@media(max-width:900px),(max-aspect-ratio:1/1){#worlds{left:0;right:0;top:12px;transform:none;width:auto;display:flex;padding:4px 16px 10px;overflow-x:auto}#worlds li{flex:none}.world{padding:6px 14px 6px 6px}.world svg{width:46px;height:46px}.world b{font-size:18px}.world small{font-size:12.5px}}
+@media(max-aspect-ratio:1/1){#title{background:linear-gradient(to top,rgb(var(--shade)/.92) 30%,rgb(var(--shade)/.78) 58%,rgb(var(--shade)/0) 84%)}}
+@media(max-width:640px){#clock{font-size:36px}#plaque{min-width:122px;padding:9px 16px 6px}#bag{top:auto;bottom:16px;left:12px;gap:6px;padding-right:12px}#bag>svg{width:34px;height:34px}#count{font-size:27px}#goldRow{margin-left:2px}#goldRow svg{width:20px;height:20px}#tag{top:auto;bottom:78px;left:16px}#gauge{top:auto;bottom:78px;left:16px;font-size:16px}#gauge~#tag{top:auto;bottom:112px}#toast{bottom:112px;font-size:20px;padding:6px 18px}.keys .kb{display:none}#pauseBtn{right:10px;top:10px}#map{top:66px;right:12px;transform:none;padding:3px;border-block-width:6px}#map svg{height:min(150px,26vh)}#split{font-size:18px}}
+@media(min-width:641px) and (max-width:900px){#goldRow{position:absolute;top:calc(100% + 9px);left:6px;margin:0;padding:3px 9px;border-radius:99px;background:rgba(18,92,105,.85)}#goldRow svg{width:20px;height:20px}}
+@media(max-height:560px){h1{font-size:19vh}#title p{margin:12px 0}.keys{margin-top:12px}}
+@media(max-height:470px) and (max-width:1000px){#title.screen{background:linear-gradient(to top,rgb(var(--shade)/.92),rgb(var(--shade)/.7) 52%,rgb(var(--shade)/0) 84%)}#name{font-size:clamp(34px,13vh,52px);-webkit-text-stroke-width:7px;text-shadow:0 4px 0 var(--deep)}#name br{display:none}#title p{font-size:14px;line-height:1.36;max-width:52em;margin:10px 0 9px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#title .btn{min-height:44px;padding:8px 22px}#title .btn.main{font-size:24px;padding:8px 30px}.keys{margin-top:8px;font-size:13px}.keys .kb{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.scroll,#plaque.late,.pop,.seals .new b{animation:none}}
+</style>
+<style id="skin"></style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<!-- preload: written by tools/preload.mjs -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/bend.js">
+<link rel="modulepreload" href="src/core.js">
+<link rel="modulepreload" href="src/physics.js">
+<link rel="modulepreload" href="src/map.js">
+<link rel="modulepreload" href="src/seals.js">
+<link rel="modulepreload" href="src/game.js">
+<link rel="modulepreload" href="src/level.js">
+<link rel="modulepreload" href="src/shapes.js">
+<link rel="modulepreload" href="src/journey.js">
+<link rel="modulepreload" href="src/course.js">
+<link rel="modulepreload" href="src/ghost.js">
+<link rel="modulepreload" href="src/audio.js">
+<link rel="modulepreload" href="src/pen.js">
+<link rel="modulepreload" href="src/worlds/index.js">
+<script>{let w;try{w=localStorage.getItem('tumbleworlds-world')}catch{}const P={"peach":["src/worlds/peach.js","src/kit.js","src/pieces.js","src/textures.js","src/paintings.js","src/scrolls.js","src/sky.js","src/stage.js","src/dress.js","src/ink.js","src/actors.js","src/life.js","src/bombs.js","src/feats.js","src/fx.js"],"milky":["src/worlds/milky.js","src/worlds/milky/course.js","src/pieces.js","src/worlds/milky/rules.js","src/worlds/milky/words.js","src/worlds/milky/look.js","src/textures.js","src/worlds/milky/sky.js","src/kit.js","src/worlds/milky/dress.js","src/worlds/milky/cast.js","src/actors.js","src/worlds/milky/tunes.js","src/fx.js"],"yarn":["src/worlds/yarn.js","src/worlds/yarn/course.js","src/pieces.js","src/worlds/yarn/rules.js","src/worlds/yarn/words.js","src/worlds/yarn/look.js","src/textures.js","src/worlds/yarn/sky.js","src/kit.js","src/worlds/yarn/dress.js","src/worlds/yarn/cast.js","src/actors.js","src/worlds/yarn/tunes.js","src/fx.js"],"jazz":["src/worlds/jazz.js","src/worlds/jazz/course.js","src/pieces.js","src/worlds/jazz/rules.js","src/worlds/jazz/words.js","src/worlds/jazz/look.js","src/textures.js","src/worlds/jazz/sky.js","src/kit.js","src/worlds/jazz/dress.js","src/worlds/jazz/cast.js","src/actors.js","src/worlds/jazz/tunes.js","src/fx.js"],"deep":["src/worlds/deep.js","src/worlds/deep/course.js","src/flows.js","src/pieces.js","src/worlds/deep/rules.js","src/worlds/deep/words.js","src/worlds/deep/look.js","src/textures.js","src/worlds/deep/sky.js","src/kit.js","src/worlds/deep/dress.js","src/worlds/deep/cast.js","src/actors.js","src/worlds/deep/tunes.js","src/fx.js"],"bee":["src/worlds/bee.js","src/worlds/bee/course.js","src/pieces.js","src/worlds/bee/rules.js","src/flows.js","src/worlds/bee/words.js","src/worlds/bee/look.js","src/textures.js","src/worlds/bee/sky.js","src/kit.js","src/worlds/bee/dress.js","src/worlds/bee/cast.js","src/actors.js","src/worlds/bee/tunes.js","src/fx.js"],"night":["src/worlds/night.js","src/worlds/night/course.js","src/flows.js","src/pieces.js","src/worlds/night/rules.js","src/worlds/night/words.js","src/worlds/night/look.js","src/worlds/night/paint.js","src/textures.js","src/worlds/night/sky.js","src/kit.js","src/worlds/night/dress.js","src/worlds/night/cast.js","src/actors.js","src/worlds/night/tunes.js","src/fx.js"],"noodle":["src/worlds/noodle.js","src/worlds/noodle/course.js","src/flows.js","src/pieces.js","src/worlds/noodle/rules.js","src/worlds/noodle/words.js","src/worlds/noodle/look.js","src/worlds/noodle/paint.js","src/textures.js","src/worlds/noodle/sky.js","src/kit.js","src/worlds/noodle/pile.js","src/worlds/noodle/cast.js","src/actors.js","src/worlds/noodle/dress.js","src/worlds/noodle/goods.js","src/worlds/noodle/tunes.js","src/fx.js"],"fold":["src/worlds/fold.js","src/worlds/fold/course.js","src/pieces.js","src/worlds/fold/rules.js","src/flows.js","src/worlds/fold/words.js","src/worlds/fold/look.js","src/worlds/fold/paint.js","src/textures.js","src/worlds/fold/sky.js","src/kit.js","src/worlds/fold/origami.js","src/worlds/fold/dress.js","src/worlds/fold/goods.js","src/worlds/fold/cast.js","src/actors.js","src/worlds/fold/tunes.js","src/fx.js"],"clock":["src/worlds/clock.js","src/worlds/clock/course.js","src/pieces.js","src/worlds/clock/rules.js","src/flows.js","src/worlds/clock/words.js","src/worlds/clock/look.js","src/worlds/clock/paint.js","src/worlds/clock/sky.js","src/kit.js","src/worlds/clock/dress.js","src/worlds/clock/cast.js","src/actors.js","src/textures.js","src/worlds/clock/tunes.js","src/fx.js"],"body":["src/worlds/body.js","src/worlds/body/course.js","src/flows.js","src/pieces.js","src/worlds/body/rules.js","src/worlds/body/words.js","src/worlds/body/look.js","src/worlds/body/paint.js","src/worlds/body/sky.js","src/kit.js","src/worlds/body/dress.js","src/worlds/body/cast.js","src/actors.js","src/textures.js","src/worlds/body/tunes.js","src/fx.js"],"tilt":["src/worlds/tilt.js","src/worlds/tilt/course.js","src/flows.js","src/pieces.js","src/worlds/tilt/rules.js","src/worlds/tilt/words.js","src/worlds/tilt/look.js","src/worlds/tilt/paint.js","src/worlds/tilt/sky.js","src/kit.js","src/worlds/tilt/dress.js","src/worlds/tilt/cast.js","src/actors.js","src/textures.js","src/worlds/tilt/tunes.js","src/fx.js"]};for(const f of P[w]??P.peach){const l=document.createElement('link');l.rel='modulepreload';l.href=f;document.head.append(l)}}</script>
+<!-- /preload -->
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="loot" viewBox="0 0 24 24"></symbol></svg>
+<canvas id="view" tabindex="-1" aria-label="Game view"></canvas>
+<div id="hud">
+  <div id="bag"><svg><use href="#loot"/></svg><span><span id="count">0</span><span id="total"></span></span><span id="goldRow"></span></div>
+  <div id="plaque"><div id="clock">60</div><div id="plus" aria-hidden="true"></div><div id="split" role="status"></div></div>
+  <div id="tag" hidden>Practice</div>
+  <div id="map" aria-hidden="true"><svg></svg></div>
+  <button class="btn little" id="pauseBtn">Pause</button>
+  <div id="shout" role="status"></div>
+  <div id="toast"></div>
+</div>
+<div id="stick" hidden><i></i></div>
+
+<section class="screen" id="title" hidden>
+  <h1 id="name"></h1>
+  <p id="blurb"></p>
+  <div class="row"><button class="btn main" id="play">Play</button><button class="btn little" id="practice" hidden>Practice</button><button class="btn little" data-mute aria-pressed="false">Sound on</button></div>
+  <ul class="seals" id="shelf" hidden></ul>
+  <ol id="worlds" aria-label="Worlds"></ol>
+  <div class="keys"><span class="kb"><kbd>WASD</kbd> or <kbd>arrows</kbd> tilt</span><span class="kb"><kbd>Shift</kbd> tilt gently</span><span class="kb"><kbd>R</kbd> restart</span><span class="kb"><kbd>P</kbd> pause</span><span class="kb"><kbd>G</kbd> ghost</span><span>Drag anywhere for an analog stick. Gamepads work too.</span></div>
+</section>
+<section class="screen" id="flags" hidden><div class="scroll"><h2>Practice</h2><p>Start from any flag you have reached. Practice runs are not saved and earn no seals.</p><ol id="flagList"></ol><div class="row"><button class="btn" id="flagsBack">Back</button></div></div></section>
+<section class="screen" id="paused" hidden><div class="scroll"><h2>Paused</h2><p id="rest"></p><div class="row"><button class="btn main" id="resume">Resume</button><button class="btn" id="retry">Restart</button><button class="btn" id="quit">Quit</button></div><div class="row"><button class="btn little" id="race" aria-pressed="true">Ghost on</button><button class="btn little" data-mute aria-pressed="false">Sound on</button></div></div></section>
+<section class="screen" id="result" hidden><div class="scroll"><h2 id="rank"></h2><p id="line"></p><div class="cols"><div><table><tbody id="rows"></tbody></table><div id="score"></div><div id="best"></div></div><ul class="seals" id="seals" aria-label="Seals"></ul></div><div class="row"><button class="btn main" id="carry" hidden>Carry on</button><button class="btn main" id="again">Play again</button><button class="btn" id="home">Title</button></div></div></section>
+<div id="load">One moment…</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
