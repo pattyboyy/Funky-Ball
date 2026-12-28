@@ -1,7 +1,7 @@
 // Who lives in the garden: Clementine, inside her dewdrop, with far too much pollen on; everybody she has to get past; and what she stops for.
 import * as THREE from 'three';
 import { landingMark } from '../../actors.js';
-import { AROUND, SEEN, paleShadow } from '../../glass.js';
+import { AROUND, SEEN, jewel, paleShadow } from '../../glass.js';
 import { V, dye, blend, lump, rod, merge, Swarm, rand } from '../../kit.js';
 import { wash } from './look.js';
 
@@ -73,7 +73,7 @@ export const grain = (n = 32, R = 0.19) => join([dye(new THREE.IcosahedronGeomet
 export const jar = () => join([dye(lathe([[0.001, -0.3], [0.2, -0.3], [0.29, -0.2], [0.33, 0], [0.29, 0.17], [0.23, 0.24], [0.245, 0.29], [0.21, 0.29]], 22), (x, y, z) => (Math.sin(Math.atan2(z, x) * 6) > 0.6 && y < 0.16 && y > -0.2 ? '#ffe9b0' : '#e9a92c')), dye(new THREE.SphereGeometry(0.215, 20, 8, 0, TAU, 0, PI / 2).scale(1, 0.72, 1).translate(0, 0.265, 0), '#fffdf6'), dye(lump(0.05, 0.03, 0.05, -0.06, 0.4, 0.05, 8, 6), '#ffffff'), dye(hoop(0.262, 0.026, 0, 0.215, 0, PI / 2), '#c8402f'), ...both((k) => dye(lump(0.085, 0.05, 0.03, k * 0.085, 0.215, 0.285, 9, 7).rotateY(0), '#c8402f')), dye(lump(0.034, 0.034, 0.034, 0, 0.215, 0.295, 8, 6), '#e8644a')]);
 export function buildLoot(level, root) {
   const plain = [], gold = [], size = level.peaches.map(() => 1); level.peaches.forEach((p, i) => (p.gold ? gold : plain).push({ ...p, i }));
-  const A = new Swarm(root, grain(), wash(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), { own: 0.34, shine: 0.8, ink: 0.45, clean: 1 }), plain.length, { far: grainFar(), reach: 26 }), B = new Swarm(root, jar(), wash(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 }), { own: 0.36, shine: 0.8, ink: 0.5, clean: 1, gloss: 0.8 }), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
+  const A = new Swarm(root, grain(), wash(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), { own: 0.34, shine: 0.8, ink: 0.45, clean: 1 }), plain.length, { far: grainFar(), reach: 26 }), B = new Swarm(root, jar(), jewel(wash(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 }), { own: 0.36, shine: 0.8, ink: 0.5, clean: 1, gloss: 0.8 }), { k: 0.6, pane: 0.8 }), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
   return { update(dt, t, got, ball) {
     for (const [S, list, base] of [[A, plain, 1], [B, gold, 1.35]]) {
       S.begin(ball); for (const { p, i } of list) {

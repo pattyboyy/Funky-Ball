@@ -8,7 +8,7 @@ import { Tape, courseId } from './ghost.js';
 import { Sound } from './audio.js';
 import { buildLens } from './lens.js';
 import { buildTouch } from './glass.js';
-import { buildRibbon, RING, STAR } from './fx.js';
+import { buildGlints, buildRibbon, RING, STAR } from './fx.js';
 import { WORLDS } from './worlds/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +28,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
 
 // The world in play. `pack` is what src/worlds/ gives us, `view` everything it has built to look at.
-let pack = null, view = null, scene = null, level = null, game = null, demo = null, entering = null, touch = null, ribbon = null;
+let pack = null, view = null, scene = null, level = null, game = null, demo = null, entering = null, touch = null, ribbon = null, glints = null;
 
 const lens = buildLens(renderer), draw = () => lens.render(scene, camera, view?.beam ?? view?.sky?.beam);
 
@@ -121,13 +121,13 @@ async function enter(id) {
   level = pack.level(); game = new pack.Game(level); demo = new Bot(level); level.pack = pack;
   lens.use(pack.look);
   view = pack.build({ renderer, scene, camera, time, level, game, sound, ui });
-  touch = buildTouch(pack.look.shade?.tint); ribbon = buildRibbon(pack.look.ribbon ?? view.palette.boost); scene.add(touch.mesh, ribbon.mesh); finely(scene);
+  touch = buildTouch(pack.look.shade?.tint); ribbon = buildRibbon(pack.look.ribbon ?? view.palette.boost); glints = buildGlints(level.peaches, [view.palette.loot[1] ?? view.palette.loot[0], view.palette.gold[0]], time, pack.look.glint); scene.add(touch.mesh, ribbon.mesh, glints.mesh); finely(scene);
   sound.tune(pack.tune); course = courseId(level); map = buildMap(level, $('map').firstElementChild, pack.map?.(level));
   best = +store.get('best') || 0; rival = Tape.load(store.get('ghost'), course); seals = new Set((store.get('seals') ?? '').split(',').filter((s) => pack.seals.some((q) => q.id === s)));
   reached = rival ? level.checkpoints.length - 1 : Math.min(level.checkpoints.length - 1, parseInt(store.get('flag') ?? -1, 10));
   flagNames = level.checkpoints.map((c) => level.sections.filter((q) => q.at !== undefined && q.at <= c.s + 6).at(-1).name);
   totals = { plain: level.peaches.filter((p) => !p.gold).length, gold: level.peaches.filter((p) => p.gold).length };
-  const T = pack.text; $('skin').textContent = pack.look.css ?? ''; $('loot').innerHTML = T.symbol; $('name').innerHTML = T.title; $('blurb').textContent = T.blurb; $('rest').textContent = T.paused;
+  const T = pack.text; $('skin').textContent = pack.look.css ?? ''; lens.veil.value.set(...getComputedStyle(document.documentElement).getPropertyValue('--shade').trim().split(/\s+/).map((v) => +v / 255 * 1.15 + 0.09)); $('loot').innerHTML = T.symbol; $('name').innerHTML = T.title; $('blurb').textContent = T.blurb; $('rest').textContent = T.paused;
   $('goldRow').innerHTML = Array.from({ length: totals.gold }, () => '<svg viewBox="0 0 24 24"><use href="#loot"/></svg>').join(''); $('goldRow').className = totals.gold > 10 ? 'many' : ''; $('goldRow').style.setProperty('--n', Math.ceil(totals.gold / 2)); $('total').textContent = '/' + totals.plain;
   $('toast').textContent = ''; resize(); toTitle(); advance(1 / 60);
   // Every shader the world has is made ready behind the cover, as many at once as the machine can manage, so nothing stops to be built on the way round.
@@ -168,7 +168,7 @@ function carryOn() { // time ran out, but the way back to the last flag is open
 function pause() {
   if (mode === 'play') { mode = 'pause'; show('paused'); } else if (mode === 'pause') { sound.start(); mode = 'play'; show(null); keys.clear(); }
 }
-function toTitle() { mode = 'title'; tape = null; practice = -1; game.reset(); view.clear(); setHour(0); demo.go(0, 0); show('title'); }
+function toTitle() { mode = 'title'; lens.still.value = 1; lens.iris.value = 0.011; tape = null; practice = -1; game.reset(); view.clear(); setHour(0); demo.go(0, 0); show('title'); }
 function mute() { const on = sound.toggle(); for (const b of document.querySelectorAll('[data-mute]')) { b.setAttribute('aria-pressed', String(!on)); b.textContent = on ? 'Sound on' : 'Sound off'; } }
 $('play').onclick = () => begin(); $('again').onclick = $('retry').onclick = () => begin(practice); $('carry').onclick = carryOn;
 $('practice').onclick = showFlags; $('flagsBack').onclick = () => { show('title'); $('practice').focus({ preventScroll: true }); }; $('flagList').onclick = (e) => { const b = e.target.closest('.flag'); if (b && !b.disabled) begin(+b.dataset.i); };
@@ -298,12 +298,15 @@ function advance(dt) {
   drive(dt, t, speed);
 
   { const k = hour + (view.hourAt(game.at) - hour) * damp(1.1, dt); if (Math.abs(k - hour) > 1e-4) setHour(k); }
-  view.scenery(t, ballPos);
+  view.scenery(t, ballPos); glints.update(game.got);
   // Snap the shadow frustum to whole texels so edges do not crawl.
   const { sun, sunDir } = view, texel = 48 / 2048 * 4; sun.target.position.set(Math.round(ballPos.x / texel) * texel, Math.round(ballPos.y / texel) * texel, Math.round((ballPos.z - 5) / texel) * texel);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 70);
   const { dark = 0, flash = 0 } = view.storm ?? {}; lens.storm.value = dark; lens.flash.value = calm ? 0 : flash;
   blaze *= 1 - damp(3.2, dt); lens.blaze.value = blaze < 0.01 ? 0 : blaze; lens.rush.value = calm ? 0 : rush; lens.dim.value += ((mode === 'pause' || game.state === 'timeup' ? 1 : 0) - lens.dim.value) * damp(6, dt);
+  // Behind the title only the hero is in focus, and behind a pause nothing is.
+  const wide = mode === 'title' ? 0.011 : mode === 'pause' ? 0.013 : 0; lens.iris.value += (wide - lens.iris.value) * damp(5, dt); if (!wide && lens.iris.value < 0.0008) lens.iris.value = 0; lens.focus.value = mode === 'pause' ? 0.01 : camera.position.distanceTo(ballPos);
+  lens.still.value += ((mode === 'title' ? 1 : 0) - lens.still.value) * damp(5, dt); lens.low.value = innerWidth > 900 && innerWidth >= innerHeight ? 0 : 1;
 }
 
 function drive(dt, t, speed) {
@@ -340,6 +343,7 @@ function drive(dt, t, speed) {
     if (Math.abs(cam.roll) > 0.004) { turned.setFromAxisAngle(axis, cam.roll); camera.position.sub(ballPos).applyQuaternion(turned).add(ballPos); tmp.sub(ballPos).applyQuaternion(turned).add(ballPos); camera.up.applyQuaternion(turned); } }
   if (!calm && shake > 0.004) { camera.position.x += Math.sin(t * 71) * shake * 0.4; camera.position.y += Math.sin(t * 83 + 2) * shake * 0.4; }
   camera.lookAt(tmp);
+  if (mode === 'title') { const ty = Math.tan((camera.fov * Math.PI) / 360); if (innerWidth > 900 && innerWidth >= innerHeight) camera.rotateY(Math.atan(0.125 * ty * camera.aspect)); else camera.rotateX(-Math.atan((innerWidth < innerHeight ? 0.52 : 0.34) * ty)); } // he stands clear of the words
   const f = 60 + rush * 13 + (camera.aspect < 0.8 ? 12 : 0);
   cam.fov += (f - cam.fov) * damp(4, dt);
   if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }

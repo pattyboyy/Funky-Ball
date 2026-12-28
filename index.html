@@ -56,9 +56,15 @@ small{font-size:.55em}
 @keyframes shout{0%{opacity:0;transform:scale(1.7)}18%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-22px)}}
 #stick{position:fixed;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:4px solid rgba(253,240,210,.75);background:rgba(140,31,28,.22);pointer-events:none}
 #stick i{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:var(--gold);border:4px solid var(--silk)}
+/* light on what is laid over the picture: a sheen from above, a little weight below */
+#plaque::before,#bag::before,.btn::before,.world::before,.flag:enabled::before,.scroll::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(rgb(255 255 255/.26),rgb(255 255 255/0) 55%,rgb(0 0 0/.15))}
+#plaque::before{border-radius:0 0 14px 14px;z-index:-1}#plaque{isolation:isolate}#bag{isolation:isolate}#bag::before{z-index:-1}.btn{position:relative}.btn::before{background:linear-gradient(rgb(255 255 255/.45),rgb(255 255 255/0) 55%,rgb(0 0 0/.10))}.world,.flag{position:relative}.world::before{background:linear-gradient(rgb(255 255 255/.20),rgb(255 255 255/0) 50%,rgb(0 0 0/.14))}
+.scroll{position:relative}.scroll::before{background:radial-gradient(120% 70% at 50% 0,rgb(255 255 255/.4),transparent 70%)}.scroll>*{position:relative}
+#bag>svg{filter:drop-shadow(0 2px 2px rgb(0 0 0/.35))}#goldRow svg.got{animation:won .5s cubic-bezier(.2,1.8,.5,1)}@keyframes won{0%{transform:scale(2.6) rotate(-40deg)}}
+.world svg{box-shadow:inset 0 0 0 2px rgb(255 255 255/.18),0 2px 5px rgb(0 0 0/.3)}
 /* screens */
 .screen{position:fixed;inset:0;display:flex;padding:clamp(20px,5vw,64px)}
-#title{flex-direction:column;justify-content:flex-end;align-items:flex-start;background:linear-gradient(to top right,rgb(var(--shade)/.86),rgb(var(--shade)/0) 62%);pointer-events:none}
+#title{flex-direction:column;justify-content:flex-end;align-items:flex-start;pointer-events:none}/* src/lens.js deepens the picture behind the words */#title p,.keys{text-shadow:0 1px 3px rgb(var(--shade)/.7),0 0 14px rgb(var(--shade)/.5)}kbd{text-shadow:none}
 #title>*{pointer-events:auto}
 h1{font-size:clamp(68px,14vw,172px);line-height:.84;color:#fff6dc;-webkit-text-stroke:14px var(--red);paint-order:stroke fill;text-shadow:0 10px 0 var(--deep);padding-left:7px}
 #title p{max-width:30em;margin:22px 0 20px;font-size:18px}
@@ -99,7 +105,7 @@ th,td{padding:7px 0;border-bottom:2px solid var(--row)}
 @media(max-width:760px){#result .scroll{width:min(500px,100%)}.cols{grid-template-columns:minmax(0,1fr);gap:12px}#result p{margin:4px 0 6px}#result td,#result th{padding:4px 0}#result #score{font-size:48px;margin-top:8px}.seals{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 5px}.seals li{font-size:11.5px}.seals b{width:40px;height:40px;font-size:26px}#shelf{gap:4px}#flagList{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#flags .scroll{padding:10px 12px 14px}#flags h2{font-size:32px}#flags p{margin:4px 0 9px;font-size:15px}#flags .row{margin-top:10px}.flag{min-height:44px;padding:4px 6px;gap:7px;font-size:12.5px}.flag b{width:29px;height:29px;font-size:19px}#shelf b{width:100%;height:auto;font-size:18px}}
 @media(max-width:760px) and (max-height:760px){#result .scroll{padding:14px 20px 18px}#result h2{font-size:36px}#result .btn{font-size:19px;padding:10px 22px;min-height:46px}#result .btn.main{font-size:23px;padding:12px 28px}#result .row{margin-top:12px}#result td,#result th{padding:2px 0}#result .seals b{width:36px;height:36px;font-size:23px}#result .seals{gap:6px 6px}#result #score{font-size:42px;margin-top:4px}}
 #best{min-height:1.5em;font-weight:800;color:var(--red)}
-.scroll .row{justify-content:center;margin-top:14px}
+.scroll .row{justify-content:center;margin-top:14px}#paused .btn{padding-inline:21px}#paused .btn.main{padding-inline:34px}
 .scroll .btn:not(.main){background:#f2d59b;box-shadow:0 5px 0 #c08e45}.btn[aria-pressed=false]#race{opacity:.7}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--red);font:400 34px "Lilita One",sans-serif;color:var(--gold);z-index:9}[data-world=milky] #load{background:#2b1248;color:#ffb52e}
 /* choosing a world */
@@ -110,11 +116,10 @@ th,td{padding:7px 0;border-bottom:2px solid var(--row)}
 .world:hover{transform:translateY(-3px)}.world:focus-visible{outline:4px solid #fff;outline-offset:2px}.world[aria-current]{box-shadow:0 0 0 3px #fff,0 4px 0 3px rgb(0 0 0/.3)}
 @media(min-width:900.1px) and (min-aspect-ratio:1/1){#title{--list:calc(min(420px,38vw) + clamp(16px,3vw,40px) + 12px)}#title h1{font-size:clamp(56px,min(11vw,18vh),172px)}#title.screen{padding-right:var(--list)}} @media(min-width:900.1px) and (min-aspect-ratio:1/1) and (min-height:761px){#title .keys{margin-right:calc(24px - var(--list))}} /* the name keeps clear of the list of worlds */
 @media(max-width:900px),(max-aspect-ratio:1/1){#worlds{left:0;right:0;top:12px;transform:none;width:auto;display:flex;padding:4px 16px 10px;overflow-x:auto}#worlds li{flex:none}.world{padding:6px 14px 6px 6px}.world svg{width:46px;height:46px}.world b{font-size:18px}.world small{font-size:12.5px}}
-@media(max-aspect-ratio:1/1){#title{background:linear-gradient(to top,rgb(var(--shade)/.92) 30%,rgb(var(--shade)/.78) 58%,rgb(var(--shade)/0) 84%)}}
 @media(max-width:640px){#clock{font-size:36px}#plaque{min-width:122px;padding:9px 16px 6px}#bag{top:auto;bottom:16px;left:12px;gap:6px;padding-right:12px}#bag>svg{width:34px;height:34px}#count{font-size:27px}#goldRow{margin-left:2px}#goldRow svg{width:20px;height:20px}#tag{top:auto;bottom:78px;left:16px}#gauge{top:auto;bottom:78px;left:16px;font-size:16px}#gauge~#tag{top:auto;bottom:112px}#toast{bottom:112px;font-size:20px;padding:6px 18px}.keys .kb{display:none}#pauseBtn{right:10px;top:10px}#map{top:66px;right:12px;transform:none;padding:3px;border-block-width:6px}#map svg{height:min(150px,26vh)}#split{font-size:18px}}
 @media(min-width:641px) and (max-width:900px){#goldRow{position:absolute;top:calc(100% + 9px);left:6px;margin:0;padding:3px 9px;border-radius:99px;background:rgba(18,92,105,.85)}#goldRow svg{width:20px;height:20px}}
 @media(max-height:560px){h1{font-size:19vh}#title p{margin:12px 0}.keys{margin-top:12px}}
-@media(max-height:470px) and (max-width:1000px){#title.screen{background:linear-gradient(to top,rgb(var(--shade)/.92),rgb(var(--shade)/.7) 52%,rgb(var(--shade)/0) 84%)}#name{font-size:clamp(34px,13vh,52px);-webkit-text-stroke-width:7px;text-shadow:0 4px 0 var(--deep)}#name br{display:none}#title p{font-size:14px;line-height:1.36;max-width:52em;margin:10px 0 9px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#title .btn{min-height:44px;padding:8px 22px}#title .btn.main{font-size:24px;padding:8px 30px}.keys{margin-top:8px;font-size:13px}.keys .kb{display:none}}
+@media(max-height:470px) and (max-width:1000px){#name{font-size:clamp(34px,13vh,52px);-webkit-text-stroke-width:7px;text-shadow:0 4px 0 var(--deep)}#name br{display:none}#title p{font-size:14px;line-height:1.36;max-width:52em;margin:10px 0 9px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#title .btn{min-height:44px;padding:8px 22px}#title .btn.main{font-size:24px;padding:8px 30px}.keys{margin-top:8px;font-size:13px}.keys .kb{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.scroll,#plaque.late,.pop,.seals .new b{animation:none}}
 </style>
 <style id="skin"></style>

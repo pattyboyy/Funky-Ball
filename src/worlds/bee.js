@@ -78,7 +78,7 @@ function build({ renderer, scene, camera, time, level, game, sound, ui }) {
 // What the little map shows besides the road itself.
 const map = (L) => { const Z = L.zones; return { lines: [], rounds: [[Z.sun.c, 6.6, 'd'], ...Z.spray.lawns.map((q) => [q.c, q.R, 'a']), [Z.web.A.c, Z.web.A.R, 'n'], [Z.web.B.c, Z.web.B.R, 'n'], ...Z.glass.pots.map((q) => [q.c, 3.7, 'd']), [Z.can.brim, Z.can.R, 'd'], [Z.can.pad, 6, 'a'], ...Z.pond.spots.map((p) => [p, 2.4, 'n']), ...Z.rain.tops.map((p) => [p, 2.4, 'd']), [Z.apple.c, 3, 'd'], [Z.hive.c, 8, 'a']] }; };
 
-const CSS = `[data-world=bee]{--ink:#3a2f3a;--red:#b8442e;--deep:#3f5426;--gold:#f0a52a;--silk:#fbf3df;--teal:#5f7f34;--shade:66 52 30;--dim:46 38 34;--drop:#7f9a3e;--drop2:#3f5426;--row:#eef0cf;--face:"Fondamento"}
+const CSS = `[data-world=bee]{--ink:#3a2f3a;--red:#b8442e;--deep:#3f5426;--gold:#f0a52a;--silk:#fbf3df;--teal:#5f7f34;--shade:44 62 36;--dim:46 38 34;--drop:#7f9a3e;--drop2:#3f5426;--row:#eef0cf;--face:"Fondamento"}
 @media(min-aspect-ratio:1/1) and (min-height:471px){[data-world=bee] #title{background:linear-gradient(to top right,rgb(var(--shade)/.95),rgb(var(--shade)/.72) 34%,rgb(var(--shade)/0) 68%)}}[data-world=bee] h1{letter-spacing:-.02em}[data-world=bee] h1,[data-world=bee] #shout{-webkit-text-stroke-width:9px;-webkit-text-stroke-color:#3a2f3a;text-shadow:0 5px 0 #6b3f20}`;
 
 export default {

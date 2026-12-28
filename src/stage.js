@@ -35,7 +35,7 @@ export function makeMaterials(T) {
 export class Puffs {
   constructor(time) {
     this.items = [];
-    this.mat = new THREE.ShaderMaterial({
+    this.mat = new THREE.ShaderMaterial({ alphaToCoverage: true,
       uniforms: { time, night: NIGHT, haze: { value: HAZE_RAW }, clearAt: CLEAR },
       vertexShader: `attribute float kind; varying float k, dist; varying vec3 n, v, o, q; uniform float time;
         void main(){ k=kind; vec3 p=position; vec4 c=instanceMatrix[3];
@@ -63,7 +63,7 @@ export class Puffs {
         else { c=mix(vec3(.05,.27,.3),vec3(.11,.5,.4),a); c=mix(c,vec3(.36,.72,.5),b); c=mix(c,vec3(.95,.74,.3),rim*.35); }
         c*=mix(vec3(1.),k>2.5?vec3(.8,.72,.7):vec3(.42,.52,.8),night);
         c=mix(c,haze,smoothstep(70.,520.,dist));
-        gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),1.);
+        gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),doorway);
         #include <colorspace_fragment>
         }`,
     });

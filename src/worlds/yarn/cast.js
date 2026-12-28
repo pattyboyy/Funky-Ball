@@ -1,5 +1,6 @@
 // Who is made of wool up here: Purl the penguin, puffins, seals, bear cubs, hares, a fox with a mitten, and rather a lot of buttons.
 import * as THREE from 'three';
+import { jewel } from '../../glass.js';
 import { glassBall, landingMark } from '../../actors.js';
 import { V, dye, lump, rod, merge, Swarm } from '../../kit.js';
 import { canvas } from '../../textures.js';
@@ -57,7 +58,7 @@ function thimble() { return new THREE.LatheGeometry([[0.2, -0.24], [0.255, -0.25
 export function buildLoot(level, root) {
   const plain = [], gold = [], size = level.peaches.map(() => 1), inks = ['#ff5a70', '#35c1bb', '#ffcd45', '#ff9fb6', '#fff3df', '#79aef5'].map((c) => new THREE.Color(c)); level.peaches.forEach((p, i) => (p.gold ? gold : plain).push({ ...p, i }));
   const [c, g] = canvas(256); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); for (let j = 0; j < 10; j++) for (let i = 0; i < 16; i++) { const x = (i + (j % 2) * 0.5) * 16, y = 14 + j * 15, r = g.createRadialGradient(x, y, 0, x, y, 6); r.addColorStop(0, '#000'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(x - 6, y - 6, 12, 12); }
-  const A = new Swarm(root, buttonGeometry(), new THREE.MeshStandardMaterial({ roughness: 0.16, emissive: '#ffffff', emissiveIntensity: 0.05 }), plain.length, { tint: true, far: buttonGeometry(0.3, 4, 12, 3), reach: 32 }), B = new Swarm(root, thimble(), new THREE.MeshStandardMaterial({ color: '#ffcf57', metalness: 0.92, roughness: 0.22, normalMap: relief(c, 1.6), emissive: '#ff9a1a', emissiveIntensity: 0.55 }), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
+  const A = new Swarm(root, buttonGeometry(), jewel(new THREE.MeshStandardMaterial({ roughness: 0.16, emissive: '#ffffff', emissiveIntensity: 0.05 }), { k: 0.6, pane: 0.5 }), plain.length, { tint: true, far: buttonGeometry(0.3, 4, 12, 3), reach: 32 }), B = new Swarm(root, thimble(), jewel(new THREE.MeshStandardMaterial({ color: '#ffcf57', metalness: 0.92, roughness: 0.22, normalMap: relief(c, 1.6), emissive: '#ff9a1a', emissiveIntensity: 0.55 }), { k: 0.8, metal: 0.8, pane: 0.5 }), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
   return { update(dt, t, got, ball) {
     for (const [S, list, base] of [[A, plain, 1], [B, gold, 1.9]]) {
       S.begin(ball); for (const { p, i } of list) {

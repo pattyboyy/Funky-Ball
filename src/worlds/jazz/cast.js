@@ -1,5 +1,6 @@
 // Who is out tonight: Pockets the cat, the five others in his band, the people who came to hear them, and a great many records.
 import * as THREE from 'three';
+import { jewel } from '../../glass.js';
 import { glassBall, landingMark } from '../../actors.js';
 import { V, dye, lump, rod, merge, Swarm } from '../../kit.js';
 import { lit } from './look.js';
@@ -52,7 +53,7 @@ export function recordGeometry(R = 0.34, seg = 32) {
 }
 export function buildLoot(level, root) {
   const plain = [], gold = [], size = level.peaches.map(() => 1), inks = ['#ff4f8b', '#38d6d8', '#ffc04d', '#ff8a3c', '#ffeccb', '#a98bff'].map((c) => new THREE.Color(c)); level.peaches.forEach((p, i) => (p.gold ? gold : plain).push({ ...p, i }));
-  const A = new Swarm(root, recordGeometry(), lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }), 0.5), plain.length, { tint: true, far: recordGeometry(0.34, 14), reach: 34 }), B = new Swarm(root, recordGeometry(0.34, 40), lit(new THREE.MeshStandardMaterial({ vertexColors: true, color: '#ffc23a', metalness: 0.75, roughness: 0.2 }), 0.75), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
+  const A = new Swarm(root, recordGeometry(), jewel(lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }), 0.5), { k: 0.8, pane: 0 }), plain.length, { tint: true, far: recordGeometry(0.34, 14), reach: 34 }), B = new Swarm(root, recordGeometry(0.34, 40), jewel(lit(new THREE.MeshStandardMaterial({ vertexColors: true, color: '#ffc23a', metalness: 0.75, roughness: 0.2 }), 0.75), { k: 0.9, metal: 0.8, pane: 0 }), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
   return { update(dt, t, got, ball) {
     for (const [S, list, base] of [[A, plain, 1], [B, gold, 1.8]]) {
       S.begin(ball); for (const { p, i } of list) {

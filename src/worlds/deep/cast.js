@@ -1,5 +1,6 @@
 // Who lives down here: Marmalade the goldfish in his bowl, everybody he has to get past, and a great many pearls.
 import * as THREE from 'three';
+import { jewel } from '../../glass.js';
 import { glassBall, landingMark } from '../../actors.js';
 import { V, dye, blend, lump, rod, merge, Swarm, rand } from '../../kit.js';
 import { sea } from './look.js';
@@ -61,7 +62,7 @@ export const pearl = (n = 18) => dye(new THREE.SphereGeometry(0.27, n, Math.roun
 export const starfish = (R = 0.36, detail = 1) => { const out = []; for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + PI / 2; out.push(new THREE.ConeGeometry(R * 0.4, R * 1.15, detail ? 10 : 6).scale(1, 1, 0.55).translate(0, R * 0.5, 0).rotateZ(a - PI / 2)); if (detail) for (let k = 0; k < 4; k++) for (const s of [-1, 1]) out.push(lump(0.022, 0.022, 0.022, 0, 0, 0, 6, 4).translate(Math.cos(a) * R * (0.25 + k * 0.2), Math.sin(a) * R * (0.25 + k * 0.2), s * R * (0.21 - k * 0.04))); } out.push(lump(R * 0.36, R * 0.36, R * 0.22, 0, 0, 0, 12, 8)); return dye(merge(out.map((g) => (g.index ? g.toNonIndexed() : g))), '#ffffff'); };
 export function buildLoot(level, root) {
   const plain = [], gold = [], size = level.peaches.map(() => 1), inks = ['#fff4e6', '#ffd3d6', '#fff0c0', '#cfeee6', '#e4d6fa'].map((c) => new THREE.Color(c)); level.peaches.forEach((p, i) => (p.gold ? gold : plain).push({ ...p, i }));
-  const A = new Swarm(root, pearl(), sea(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.15 }), { own: 0.34, shine: 0.62, rim: 0.5, hatch: 0, glow: [0.35, 0.75, 0.85] }), plain.length, { tint: true, far: pearl(9), reach: 30 }), B = new Swarm(root, starfish(), sea(new THREE.MeshStandardMaterial({ vertexColors: true, color: '#ffbe3a', roughness: 0.3, metalness: 0.4 }), { own: 0.5, shine: 0.7, rim: 0.4, hatch: 0, glow: [0.9, 0.5, 0.1] }), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
+  const A = new Swarm(root, pearl(), jewel(sea(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.15 }), { own: 0.34, shine: 0.62, rim: 0.5, hatch: 0, glow: [0.35, 0.75, 0.85] }), { k: 0.6, pane: 0.8, pearl: 0.8, rim: 0.6 }), plain.length, { tint: true, far: pearl(9), reach: 30 }), B = new Swarm(root, starfish(), jewel(sea(new THREE.MeshStandardMaterial({ vertexColors: true, color: '#ffbe3a', roughness: 0.3, metalness: 0.4 }), { own: 0.5, shine: 0.7, rim: 0.4, hatch: 0, glow: [0.9, 0.5, 0.1] }), { k: 0.6, metal: 0.7, pane: 0.3 }), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
   return { update(dt, t, got, ball) {
     for (const [S, list, base] of [[A, plain, 1], [B, gold, 1.7]]) {
       S.begin(ball); for (const { p, i } of list) {

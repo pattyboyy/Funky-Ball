@@ -94,3 +94,26 @@ export function buildPetals(scene, time, n = 420) {
   m.frustumCulled = false; m.renderOrder = 4; scene.add(m);
   return m;
 }
+
+// What is there to be picked up catches the light now and then, and behind every golden one stands a slow wheel of light.
+// `loot` is the level's list of { p, gold }; colors: [plain, gold]. how: how strong the glints and the wheels are, [1, 1] if nothing is said.
+export function buildGlints(loot, colors, time, how = [1, 1]) {
+  const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2), list = []; g.index = q.index; g.setAttribute('position', q.attributes.position);
+  loot.forEach((l, i) => { if (l.gold && how[1]) list.push([i, 2]); if (how[0]) list.push([i, +!!l.gold], [i, +!!l.gold]); });
+  const at = new Float32Array(list.length * 4), kind = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 2), 2), had = new Uint8Array(loot.length), C = colors.map((c) => { const k = new THREE.Color(c); return { value: new THREE.Vector3(k.r, k.g, k.b) }; });
+  list.forEach(([i, k], n) => { at.set([...loot[i].p, (n * 0.61803) % 1], n * 4); kind.setXY(n, k, 1); }); g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute('kind', kind); g.instanceCount = list.length;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { time, plain: C[0], gold: C[1], how: { value: new THREE.Vector2(...how) } },
+    vertexShader: `attribute vec4 at; attribute vec2 kind; uniform float time; varying vec2 u; varying vec3 k;
+      void main(){ u=position.xy; vec4 m=viewMatrix*bend(modelMatrix*vec4(at.xyz,1.)); float l=-m.z, a=0., s=0.; k=vec3(kind.x,0.,at.w);
+        if(kind.y>.5&&l>1.&&l<64.){
+          if(kind.x<1.5){ float T=time*(.42+.2*fract(at.w*7.))+at.w*37., c=floor(T), f=fract(T)*2.4; a=smoothstep(0.,.3,f)*(1.-smoothstep(.3,1.,f)); vec3 r=fract(sin((c+at.w*91.)*vec3(12.98,78.23,37.72))*43758.54)-.5; m.xyz+=vec3(r.xy*.62,.42); s=(.26+.16*kind.x)*(.7+.7*fract(r.z*9.))*(.5+.5*a)*(1.+l*.03); }
+          else { a=.86+.14*sin(time*1.7+at.w*40.); m.xyz*=1.+.5/l; m.y+=.12; s=1.45; }
+          a*=(1.-smoothstep(40.,64.,l))*smoothstep(1.2,3.2,l); }
+        k.y=a; gl_Position=projectionMatrix*(m+vec4(position.xy*s,0.,0.)); if(a<=.004) gl_Position=vec4(0.,0.,2.,1.); }`,
+    fragmentShader: `varying vec2 u; varying vec3 k; uniform float time; uniform vec3 plain, gold; uniform vec2 how;
+      void main(){ float r=length(u); if(r>1.) discard; vec3 c; float v, over;
+        if(k.x<1.5){ vec2 q=abs(u); float cross_=exp(-q.x*26.-q.y*3.4)+exp(-q.y*26.-q.x*3.4), core=exp(-r*r*46.); v=(cross_*.8+core*1.3)*smoothstep(1.,.5,r)*k.y*how.x; c=mix(k.x>.5?gold:plain,vec3(1.),.45+.55*core)*2.2; over=.6; }
+        else { float th=atan(u.y,u.x), ray=smoothstep(.1,1.,.5+.5*cos(th*9.+time*.5+k.z*9.))*.65+smoothstep(.2,1.,.5+.5*cos(th*7.-time*.34))*.5; v=(exp(-r*r*7.)*.55+exp(-r*2.4)*ray*.5)*smoothstep(1.,.55,r)*smoothstep(-.6,-.05,u.y)*k.y*how.y; c=gold*1.25; over=.55; }
+        gl_FragColor=vec4(c*v,clamp(v*over,0.,1.)); }` })); m.frustumCulled = false; m.renderOrder = 3; m.name = 'glints';
+  return { mesh: m, update(got) { let new_ = false; for (let i = 0; i < had.length; i++) if (had[i] !== +!!got[i]) { had[i] = +!!got[i]; new_ = true; } if (new_) { list.forEach(([i], n) => kind.setY(n, had[i] ? 0 : 1)); kind.needsUpdate = true; } } };
+}

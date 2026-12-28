@@ -1,7 +1,7 @@
 // The city at night, cut out of paper: a moon with grooves in it, searchlights, three rows of far towers, the avenues
 // far below with their two streams of lights, and the blocks that stand about the course, some of which are watching the music.
 import * as THREE from 'three';
-import { steady, CLEAR } from '../../bend.js';
+import { steady, CLEAR, DOOR } from '../../bend.js';
 import { V, rand, Kit, Swarm, roomy } from '../../kit.js';
 import { canvas, tex } from '../../textures.js';
 import { star } from './look.js';
@@ -60,13 +60,13 @@ function streets(time, key, beat) {
 
 // One building, or one step of it, is a stretched box; the windows are worked out in metres.
 function blocks(time, beat, haze, moonlight) {
-  return new THREE.ShaderMaterial({
+  return new THREE.ShaderMaterial({ alphaToCoverage: true,
     uniforms: { time, beat, haze, moonlight, clearAt: CLEAR },
     vertexShader: `attribute vec4 look; varying vec3 n, q, w, eye; flat varying vec4 k; flat varying vec3 size; void main(){ mat4 m=instanceMatrix; size=vec3(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz)); n=normal; q=position*size; k=look; vec4 p=modelMatrix*m*vec4(position,1.); w=p.xyz; p=viewMatrix*bend(p); eye=p.xyz; gl_Position=projectionMatrix*p; }`,
-    fragmentShader: `varying vec3 n, q, w, eye; flat varying vec3 size; flat varying vec4 k; uniform float time, beat, moonlight; uniform vec3 haze, clearAt; ${HASH}
+    fragmentShader: `varying vec3 n, q, w, eye; flat varying vec3 size; flat varying vec4 k; uniform float time, beat, moonlight; uniform vec3 haze; ${DOOR}${HASH}
       vec3 ink(float i){ return i<1.?vec3(.23,.17,.50):i<2.?vec3(.34,.20,.56):i<3.?vec3(.13,.31,.47):i<4.?vec3(.44,.18,.46):i<5.?vec3(.17,.20,.52):vec3(.10,.38,.46); }
       void main(){ // a building that comes between the camera and the ball opens up
-        float ct=dot(eye,clearAt)/dot(clearAt,clearAt); if(ct<.9){ float d=length(eye-clearAt*max(ct,0.)), kk=(1.-smoothstep(1.6*max(ct,0.)+1.5,2.6*max(ct,0.)+2.6,d))*(1.-smoothstep(.8,.9,ct)); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<kk) discard; }
+        float ct=dot(eye,clearAt)/dot(clearAt,clearAt); if(ct<.9){ float d=length(eye-clearAt*max(ct,0.)), kk=(1.-smoothstep(2.6*max(ct,0.)+.25,4.*max(ct,0.)+.9,d))*(1.-smoothstep(.8,.9,ct)); dissolve(kk); }
         vec3 wall=ink(k.z*6.); float dist=length(w-cameraPosition); vec3 c;
         if(n.y>.5){ vec2 e=size.xz*.5-abs(q.xz); float r=min(e.x,e.y); c=wall*1.32; c=mix(c,wall*1.75+.06,step(r,.55)); c*=.94+.1*step(.5,fract((q.x+q.z)*.12+k.x*3.)); }
         else { bool side=abs(n.x)>.5; float u=side?q.z:q.x, W=side?size.z:size.x, top=size.y*.5-q.y; c=wall*(side?(n.x*.3>0.?1.18:.8):(n.z>0.?1.02:.74));
@@ -77,7 +77,7 @@ function blocks(time, beat, haze, moonlight) {
             float n1=floor(size.y/ch), b=floor(beat+.02), dec=exp(-fract(beat+.02)*2.2), v=h2(vec2(id.x+k.x*50.,b)), lev=mix(.22,.3+.66*v,dec); float row=(n1-id.y)/min(n1,22.); row=1.-(id.y+1.)/min(n1,18.); on=step(row,lev)*step(0.,row); glow=row<.5?vec3(.25,.95,.78):row<.76?vec3(1.,.8,.3):vec3(1.,.28,.45); }
           vec3 dark=wall*.52; vec3 z=mix(c,mix(dark,glow*1.06,on),win); vec3 avg=mix(c,mix(dark,vec3(1.,.72,.36),.36),.36); if(k.w>.5) avg=mix(c,glow*on+dark*(1.-on),.5*in1); c=mix(avg,z,seen);
           c=mix(c,wall*1.6+.05,step(top,.5)); c*=.72+.28*smoothstep(-70.,10.,w.y); }
-        c*=moonlight; c=mix(c,haze,smoothstep(120.,900.,dist)*.9); gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),1.);
+        c*=moonlight; c=mix(c,haze,smoothstep(120.,900.,dist)*.9); gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),doorway);
         #include <colorspace_fragment>
       }`,
   });

@@ -49,6 +49,23 @@ vLies=(modelMatrix*lies).xyz; }`);
   return m;
 }
 
+// jewel(material, how): for small round shining things. They take the light of what is round them out of the picture before, very blurred, and have a window in them, as a painter would put it.
+// k: how strong; metal: 1 if their own colour tints it; pane: how bright the window is; pearl: the colours that play in mother-of-pearl.
+export function jewel(m, { k = 0.6, metal = 0, pane = 0.7, pearl = 0, rim = 0.35 } = {}) {
+  const was = m.onBeforeCompile, key = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null, mine = `jewel${[k, metal, pane, pearl, rim]}`, f = (v) => v.toFixed(3);
+  m.onBeforeCompile = function (s, r) {
+    was.call(this, s, r); if (!s.fragmentShader.includes('#include <tonemapping_fragment>')) return; s.uniforms.tBefore = BEFORE; s.uniforms.gloss = GLOSS;
+    s.fragmentShader = 'uniform sampler2D tBefore; uniform float gloss; uniform mat4 projectionMatrix;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', `{ vec3 V=normalize(vViewPosition), J=normalize(normal), R=reflect(-V,J); float nv=clamp(dot(V,J),0.,1.), far=length(vViewPosition), much=gloss*exp(-far*.022), edge=pow(1.-nv,3.);
+      vec4 q=projectionMatrix*vec4(-vViewPosition+R*vec3(1.,1.,.5)*3.,1.); vec2 w=q.w>.2?q.xy/q.w*.5+.5:vec2(.5)+R.xy*.45; vec3 room=textureLod(tBefore,clamp(w,.04,.96),4.).rgb, tint=mix(vec3(1.),diffuseColor.rgb*1.6,${f(metal)});
+      gl_FragColor.rgb+=(room*tint*(.16+${f(rim)}*2.*edge)*${f(k)}+tint*mix(room,vec3(1.),.5)*${f(rim)}*.35*edge)*much;
+      ${pearl ? `{ vec3 hue=.5+.5*cos(6.2832*(nv*1.35+J.y*.35+vec3(0.,.33,.67))); gl_FragColor.rgb*=mix(vec3(1.),.62+.76*hue,${f(pearl)}*(.35+.65*(1.-nv))*gloss); }` : ''}
+      { vec2 p=(R.xy-vec2(-.34,.62))*mat2(.94,.34,-.34,.94); vec2 e=smoothstep(vec2(.19,.23),vec2(.13,.17),abs(p)); float bars=smoothstep(.012,.03,abs(p.x))*smoothstep(.012,.03,abs(p.y)); gl_FragColor.rgb+=vec3(1.,.98,.94)*e.x*e.y*mix(1.,bars,step(far,6.))*step(0.,R.z+.35)*${f(pane)}*gloss*(1.-smoothstep(14.,34.,far)); } }
+#include <tonemapping_fragment>`);
+  };
+  m.customProgramCacheKey = function () { return (key ? key.call(this) : was.toString() + (this.userData.steady ? 'steady' : this.transparent ? 'glass' : '')) + mine; };
+  return m;
+}
+
 export const varnish = (M, names, how) => { for (const n of names.split(' ')) if (M[n]) polish(M[n], how); else console.error(`no material called ${n} to polish`); return M; };
 
 // Glass throws a pale shadow with a darker rim. (Every other dot is left out of the middle; the soft edge of all shadows does the rest.)

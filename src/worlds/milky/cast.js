@@ -1,5 +1,6 @@
 // Who lives out here: Zib the alien cowhand, a great many cows in bubble helmets, mice in spacesuits, and cardboard outlaws.
 import * as THREE from 'three';
+import { jewel } from '../../glass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glassBall, landingMark } from '../../actors.js';
 import { V, roomy, dye, lump, rod } from '../../kit.js';
@@ -69,7 +70,7 @@ export function buildCows(level, root) {
   const plain = [], gold = [], N = level.peaches.length; level.peaches.forEach((p, i) => (p.gold ? gold : plain).push({ ...p, i }));
   const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, ...o }), helmet = new THREE.SphereGeometry(0.165, 18, 12).translate(0, 0.125, 0.225), pane = new THREE.MeshStandardMaterial({ color: '#d8fbff', roughness: 0.04, transparent: true, opacity: 0.26, depthWrite: false });
   const mk = (g, mat, n, cast) => { const m = new THREE.InstancedMesh(g, mat, n); m.castShadow = cast; m.frustumCulled = false; root.add(m); return m; };
-  const sets = [[mk(cowGeometry(), std({ emissive: '#fff0d6', emissiveIntensity: 0.1 }), plain.length, true), mk(helmet, pane, plain.length, false), plain, 1.4], [mk(cowGeometry(true), std({ metalness: 0.5, roughness: 0.25, emissive: '#ffa01c', emissiveIntensity: 0.55 }), gold.length, true), mk(helmet, pane, gold.length, false), gold, 2.05]];
+  const sets = [[mk(cowGeometry(), std({ emissive: '#fff0d6', emissiveIntensity: 0.1 }), plain.length, true), mk(helmet, pane, plain.length, false), plain, 1.4], [mk(cowGeometry(true), jewel(std({ metalness: 0.5, roughness: 0.25, emissive: '#ffa01c', emissiveIntensity: 0.55 }), { k: 0.8, metal: 0.8, pane: 0.3 }), gold.length, true), mk(helmet, pane, gold.length, false), gold, 2.05]];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = V(0, 0, 0), size = Array(N).fill(1), s3 = V(1, 1, 1);
   return { update(dt, t, got, ball) {
     for (const [mesh, glass, list, base] of sets) {

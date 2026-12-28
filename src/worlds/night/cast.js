@@ -1,5 +1,6 @@
 // Who is on tonight: Dunstan, who pushes the sun along with his back feet and so sees only where he has been; what he picks up on the way; and everybody else on the rota.
 import * as THREE from 'three';
+import { jewel } from '../../glass.js';
 import { landingMark } from '../../actors.js';
 import { V, dye, blend, lump, rod, merge, Swarm } from '../../kit.js';
 import { tomb } from './look.js';
@@ -72,7 +73,7 @@ export const ankhFar = () => join([dye(new THREE.TorusGeometry(0.098, 0.036, 4, 
 export const wedjat = () => { const A = '#ffcf4a', B = '#1f4fc0'; return join([dye(lump(0.2, 0.105, 0.05, 0, 0, 0, 22, 14), '#fffaf0'), dye(lump(0.088, 0.092, 0.062, 0.006, 0.004, 0, 18, 13), '#2a7fe0'), dye(lump(0.05, 0.054, 0.07, 0.006, 0.004, 0, 14, 10), '#120c1c'), ...both((z) => dye(lump(0.014, 0.015, 0.008, 0.026, 0.03, z * 0.068, 7, 5), '#ffffff')), dye(taper([[-0.27, 0.01, 0], [-0.13, 0.108, 0], [0.02, 0.13, 0], [0.16, 0.08, 0], [0.33, -0.02, 0]], 0.026, 0.018, 22, 7), A), dye(taper([[-0.27, 0.01, 0], [-0.12, -0.095, 0], [0.04, -0.112, 0], [0.18, -0.052, 0], [0.33, -0.02, 0]], 0.022, 0.018, 22, 7), A), dye(taper([[-0.3, 0.12, 0], [-0.12, 0.232, 0], [0.06, 0.25, 0], [0.22, 0.196, 0], [0.36, 0.12, 0]], 0.036, 0.016, 20, 7), B), dye(taper([[-0.05, -0.11, 0], [-0.075, -0.2, 0], [-0.09, -0.3, 0]], 0.036, 0.01, 10, 7), A), dye(taper([[0.05, -0.115, 0], [0.09, -0.22, 0], [0.2, -0.285, 0], [0.305, -0.25, 0], [0.3, -0.165, 0], [0.232, -0.175, 0]], 0.028, 0.012, 22, 7), A)]); };
 export function buildLoot(level, root) {
   const plain = [], gold = [], size = level.peaches.map(() => 1); level.peaches.forEach((p, i) => (p.gold ? gold : plain).push({ ...p, i }));
-  const paint = (o, p) => tomb(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35, ...p }), { clean: 1, own: 0.5, gild: 0.3, gloss: 0.5, wrap: 0.7, ...o }), A = new Swarm(root, ankh(), paint(), plain.length, { far: ankhFar(), reach: 24 }), B = new Swarm(root, wedjat(), paint({ own: 0.6 }, { metalness: 0.15 }), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
+  const paint = (o, p) => jewel(tomb(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35, ...p }), { clean: 1, own: 0.5, gild: 0.3, gloss: 0.5, wrap: 0.7, ...o }), { k: 0.35, metal: 1, pane: 0.25, rim: 0.12 }), A = new Swarm(root, ankh(), paint(), plain.length, { far: ankhFar(), reach: 24 }), B = new Swarm(root, wedjat(), paint({ own: 0.6 }, { metalness: 0.15 }), gold.length), at = [0, 0, 0], q = [0, 0, 0, 1];
   return { update(dt, t, got, ball) {
     for (const [S, list, base] of [[A, plain, 1.16], [B, gold, 1.5]]) {
       S.begin(ball); for (const { p, i } of list) {

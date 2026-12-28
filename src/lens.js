@@ -65,10 +65,24 @@ export function buildLens(renderer) {
 
   // Grading: `lift` tints the darks, `gain` the lights; `rich` brings up dull colours more than strong ones; `punch` steepens the middle.
   const exposure = val(1), lift = val(new THREE.Vector3()), gain = val(new THREE.Vector3(1, 1, 1)), rich = val(0), punch = val(0);
-  const grade = screen({ tWhole: val(whole.texture), toneMappingExposure: exposure, lift, gain, rich, punch }, `uniform sampler2D tWhole; uniform vec3 lift, gain; uniform float rich, punch;
+  // Behind words the picture is set aside. iris: how wide a lens it is seen through, so that only what is as far away as `focus` stays sharp; still: how much the side with the words on it is deepened, and to what colour; low: the words are along the bottom.
+  const iris = val(0), focus = val(9), still = val(0), veil = val(new THREE.Vector3(0.4, 0.2, 0.3)), low = val(0);
+  const grade = screen({ ...depth, tWhole: val(whole.texture), tKept: val(kept.texture), halfPx, iris, focus, still, veil, low, toneMappingExposure: exposure, lift, gain, rich, punch }, `uniform sampler2D tWhole, tKept; uniform vec2 halfPx; uniform vec3 lift, gain, veil; uniform float rich, punch, iris, focus, still, low;
+    #ifdef IRIS
+    ${DEPTH}
+    float ring(float z){ float k=1.-focus/max(z,.05); return k>0.?smoothstep(.42,1.,k):.6*smoothstep(.3,1.2,-k); }
+    vec3 seen(vec2 p, vec3 c){ float z=1./closer(p), r=ring(z)*iris; if(r<.0005) return c; float lod=log2(max(1.,r*.42/halfPx.y)), w=0.; vec3 s=vec3(0.);
+      for(int i=0;i<24;i++){ float a=float(i)*2.39996, k=sqrt((float(i)+.5)/24.)*r; vec4 t=textureLod(tKept,p+vec2(cos(a)*halfPx.x/halfPx.y,sin(a))*k,lod); float f=t.a<z*.9?clamp(ring(t.a)*iris/r,.01,1.):1.; s+=t.rgb*f; w+=f; }
+      return mix(c,s/w,smoothstep(.0005,.002,r)); }
+    #endif
     ${THREE.ShaderChunk.tonemapping_pars_fragment}
-    void main(){ vec3 c=NeutralToneMapping(texture2D(tWhole,u).rgb); c=mix(1.055*pow(max(c,0.),vec3(1./2.4))-.055,12.92*c,step(c,vec3(.0031308))); c=clamp(c,0.,1.);
+    void main(){ vec3 c=texture2D(tWhole,u).rgb;
+      #ifdef IRIS
+      c=seen(u,c);
+      #endif
+      c=NeutralToneMapping(c); c=mix(1.055*pow(max(c,0.),vec3(1./2.4))-.055,12.92*c,step(c,vec3(.0031308))); c=clamp(c,0.,1.);
       c=c*gain+lift*(1.-c)*(1.-c); float l=dot(c,vec3(.3,.59,.11)), s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); c=mix(vec3(l),c,1.+rich*(1.-s)); c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),punch);
+      if(still>.004){ float m=mix(max(1.-smoothstep(.38,.66,length((u-vec2(.02,.26))*vec2(1.,.72))),(1.-smoothstep(.07,.19,u.y))*(1.-smoothstep(.72,1.,u.x))*.85),1.-smoothstep(.42,.88,u.y),low); c*=mix(vec3(1.),veil,m*still); }
       float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5; gl_FragColor=vec4(c+n/255.,1.); }`); // a hair of noise, so that long soft skies do not show steps
   const rush = val(0), dim = val(0), blaze = val(0), edge = val(0.3), finish = screen({ tDone: val(graded.texture), px, rush, dim, blaze, edge }, `uniform sampler2D tDone; uniform vec2 px; uniform float rush, dim, blaze, edge;
     float lum(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
@@ -86,7 +100,7 @@ export function buildLens(renderer) {
   const define = (m, name, on) => { if (!!m.defines[name] !== !!on) { if (on) m.defines[name] = 1; else delete m.defines[name]; m.needsUpdate = true; } };
   const put = (m, to) => { renderer.setRenderTarget(to); quad.material = m; quad.render(renderer); };
   const lens = {
-    raw, bloom, storm, flash, rush, dim, blaze,
+    raw, bloom, storm, flash, rush, dim, blaze, iris, focus, still, veil, low,
     get rich() { return rich_; }, set rich(on) { rich_ = on; lens.use(look); }, // the first thing to go on a slow machine: soft shade and what the glass shows
     size(w, h) {
       W = Math.max(1, Math.round(w)); H = Math.max(1, Math.round(h)); const w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2);
@@ -109,8 +123,10 @@ export function buildLens(renderer) {
       if (join.defines.SHADE) { put(shut, small[0]); tShut.value = small[0].texture; way.value.set(halfPx.value.x, 0); put(smooth, small[1]); tShut.value = small[1].texture; way.value.set(0, halfPx.value.y); put(smooth, small[0]); }
       let much = 0; if (beam && rich_ && beam.k > 0.01) { const o = beam.at ?? beam.dir; beamOf.set(o.x, o.y, o.z, beam.at ? 1 : 0).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix); if (beamOf.w > 0.05) { const x = beamOf.x / beamOf.w, y = beamOf.y / beamOf.w, out = Math.max(Math.abs(x), Math.abs(y)); sunU.value.set(x / 2 + 0.5, y / 2 + 0.5, camera.aspect); much = beam.k * Math.min(1, Math.max(0, (1.7 - out) / 0.6)); } }
       define(join, 'BEAMS', much > 0.01); if (much > 0.01) { beamC.value.set(...beam.color).multiplyScalar(much); tight.value = beam.tight ?? 5; put(open, rays[0]); tRays.value = rays[0].texture; pull.value = 0.85; put(draw, rays[1]); tRays.value = rays[1].texture; pull.value = 0.09; put(draw, rays[0]); }
-      put(join, whole); if (rich_) { put(keep, kept); BEFORE.value = kept.texture; }
-      bloom.render(renderer, null, whole); put(grade, graded); put(finish, null);
+      const wide = rich_ && iris.value > 0.0006; define(grade, 'IRIS', wide);
+      put(join, whole); if (rich_ && !wide) put(keep, kept);
+      bloom.render(renderer, null, whole); if (wide) put(keep, kept); if (rich_) BEFORE.value = kept.texture; // seen through a wide lens, what glows is a disc of light, so its glow has to be in the small copy
+      put(grade, graded); put(finish, null);
     },
   };
   return lens;

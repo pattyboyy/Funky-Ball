@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Swarm } from './kit.js';
 import { lend } from './bend.js';
-import { AROUND, SEEN, paleShadow } from './glass.js';
+import { AROUND, SEEN, jewel, paleShadow } from './glass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALL_R } from './physics.js';
 import { PAL } from './textures.js';
@@ -198,8 +198,8 @@ function peachGeometry(w = 28, h = 22, lw = 4, lh = 8) {
 export function buildPeaches(level, root) {
   const g = peachGeometry(), far = peachGeometry(12, 9, 2, 3), plain = [], gold = [];
   level.peaches.forEach((p, i) => (p.gold ? gold : plain).push({ ...p, i }));
-  const A = [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, side: THREE.DoubleSide, emissive: '#ff5a34', emissiveIntensity: 0.12 }), plain.length];
-  const B = [new THREE.MeshStandardMaterial({ color: '#ffd25a', metalness: 0.9, roughness: 0.2, side: THREE.DoubleSide, emissive: '#ff9a1a', emissiveIntensity: 0.75 }), gold.length];
+  const A = [jewel(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, side: THREE.DoubleSide, emissive: '#ff5a34', emissiveIntensity: 0.12 }), { k: 0.5, pane: 0.34, rim: 0.5 }), plain.length];
+  const B = [jewel(new THREE.MeshStandardMaterial({ color: '#ffd25a', metalness: 0.9, roughness: 0.2, side: THREE.DoubleSide, emissive: '#ff9a1a', emissiveIntensity: 0.75 }), { k: 0.8, metal: 0.8 }), gold.length];
   const [a, b] = [A, B].map(([mat, n]) => new Swarm(root, g, mat, n, { far, reach: 34 })), at = [0, 0, 0], q = [0, 0, 0, 1], size = level.peaches.map(() => 1);
   return {
     update(dt, t, got, ball) {
